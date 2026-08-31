@@ -6,13 +6,12 @@
 
     <!-- 修正拼写 neusfot → neusoft -->
     <groupId>edu.neusoft</groupId>
-    <artifactId>chenshihaoECommerceRecommendSystem</artifactId>
+    <artifactId>ecommerce-recommend-system</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <modules>
         <module>businessServer</module>
         <module>offlineRecommend</module>
-        <module>StatisticsRecommend</module>
         <module>ItemCFRecommend</module>
         <module>DataLoader</module>
         <module>OnlineRecommender</module>
