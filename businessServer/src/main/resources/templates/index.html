@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商推荐系统 V2</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a1628;color:#e0e6ed;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+.nav{display:flex;align-items:center;gap:16px;padding:0 24px;height:56px;background:linear-gradient(135deg,#0d1f3c,#152b4e);border-bottom:1px solid #2a3a52;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.nav-brand{font-size:18px;font-weight:700;color:#4f6ef7;cursor:pointer;white-space:nowrap}
+.nav-link{padding:6px 14px;border-radius:6px;font-size:14px;cursor:pointer;color:#8899aa;white-space:nowrap}
+.nav-link:hover{background:#1a2332;color:#e0e6ed}
+.nav-link.active{background:#4f6ef7;color:#fff}
+.nav-time{margin-left:auto;color:#6a7a8a;font-size:13px;white-space:nowrap}
+.page{display:none}.page.active{display:block}
+.home-container{text-align:center;padding:80px 20px;max-width:800px;margin:0 auto}
+.home-title{font-size:36px;font-weight:700;margin-bottom:12px}
+.home-subtitle{color:#6a7a8a;font-size:16px;margin-bottom:48px}
+.home-buttons{display:flex;gap:32px;justify-content:center;flex-wrap:wrap}
+.home-btn{width:220px;padding:36px 20px;background:#1a2332;border:1px solid #2a3a52;border-radius:12px;cursor:pointer;transition:all .2s}
+.home-btn:hover{transform:translateY(-4px);border-color:#4f6ef7}
+.home-btn-icon{font-size:48px;margin-bottom:12px}
+.consumer-layout{display:flex;gap:20px;padding:20px;max-width:1400px;margin:0 auto}
+.consumer-main{flex:7;min-width:0}.consumer-side{flex:3;min-width:0}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.product-card{background:#1a2332;border:1px solid #2a3a52;border-radius:12px;overflow:hidden;cursor:pointer;transition:all .2s}
+.product-card:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(79,110,247,0.15);border-color:#4f6ef7}
+.product-card .img-wrap{height:150px;background:#0a1628;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.product-card .img-wrap img{max-width:100%;max-height:100%;object-fit:contain;padding:12px}
+.product-card .info{padding:10px 12px}
+.product-card .name{font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px}
+.product-card .category{font-size:11px;color:#6a7a8a;margin-bottom:4px}
+.section-title{font-size:16px;font-weight:600;color:#b0c4de;margin:16px 0 12px}
+.reco-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.reco-card{background:#1a2332;border:1px solid #2a3a52;border-radius:8px;overflow:hidden;cursor:pointer;transition:all .2s}
+.reco-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(79,110,247,0.12);border-color:#4f6ef7}
+.reco-card .img-wrap{height:80px;background:#0a1628;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.reco-card .img-wrap img{max-width:100%;max-height:100%;object-fit:contain;padding:4px}
+.reco-card .info{padding:6px 8px}
+.reco-card .name{font-size:12px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px}
+.rate-btn{width:100%;padding:4px;background:#2a3a52;border:none;color:#8899aa;font-size:11px;cursor:pointer;border-top:1px solid #1a2332;transition:all .2s}
+.rate-btn:hover{background:#4f6ef7;color:#fff}
+.empty-state{color:#6a7a8a;padding:32px;text-align:center}
+.admin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:20px;max-width:1400px;margin:0 auto}
+.admin-card{background:#1a2332;border:1px solid #2a3a52;border-radius:12px;padding:16px}
+.admin-card.span2{grid-column:span 2}
+.admin-card.span1{grid-column:span 1}
+.admin-card-header{font-size:15px;font-weight:600;margin-bottom:12px;color:#b0c4de}
+.chart-container{width:100%;height:280px}
+.overview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.overview-item{text-align:center;padding:16px;background:#0a1628;border-radius:8px}
+.overview-value{font-size:28px;font-weight:700;color:#4f6ef7}
+.overview-value.warning{color:#f7971e}
+.overview-label{font-size:12px;color:#6a7a8a;margin-top:4px}
+.query-area{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.query-area input{flex:1;padding:8px 12px;background:#0a1628;border:1px solid #2a3a52;border-radius:6px;color:#fff;font-size:13px;min-width:100px;outline:none}
+.query-area input:focus{border-color:#4f6ef7}
+.query-btn{padding:8px 20px;background:#4f6ef7;border:none;border-radius:6px;color:#fff;cursor:pointer;font-size:13px;transition:all .2s}
+.query-btn:hover{background:#3d5bd9}
+.detail-container{max-width:1000px;margin:0 auto;padding:20px}
+.back-link{color:#4f6ef7;cursor:pointer;font-size:14px;display:inline-block;padding:6px 0}
+.back-link:hover{color:#7c5cfc}
+.detail-product-section{display:flex;gap:24px;flex-wrap:wrap;background:#1a2332;border-radius:12px;padding:24px;border:1px solid #2a3a52;margin-bottom:16px}
+.detail-img-wrap{flex:0 0 280px}
+.detail-img-wrap img{width:100%;border-radius:8px;max-height:280px;object-fit:contain;background:#0a1628}
+.detail-img-wrap .placeholder{width:280px;height:280px;background:#0a1628;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#3a4a5a;font-size:48px}
+.detail-info{flex:1;min-width:200px}
+.detail-info h1{margin:0 0 12px;color:#fff;font-size:22px}
+.detail-category{color:#8899aa;margin-bottom:8px;font-size:13px}
+.detail-tags{margin-bottom:12px}
+.detail-tag{display:inline-block;background:#2a3a52;color:#c8d6e5;padding:2px 10px;border-radius:12px;font-size:12px;margin:2px}
+.stars-large{color:#f7971e;font-size:22px;margin-bottom:12px}
+.rate-section{margin-top:16px;padding:16px;background:#0a1628;border-radius:8px}
+.rate-section-label{font-size:14px;color:#b0c4de;margin-bottom:8px}
+.stars-editable{font-size:32px;cursor:pointer;letter-spacing:4px;margin-bottom:8px}
+.stars-editable span{transition:color .15s}
+.rate-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rate-form select{padding:8px;background:#1a2332;border:1px solid #2a3a52;border-radius:6px;color:#fff;outline:none}
+.rate-form select:focus{border-color:#4f6ef7}
+.rate-msg{font-size:13px;margin-left:8px}
+.reco-section{background:#1a2332;border-radius:12px;padding:20px;border:1px solid #2a3a52;margin-top:16px}
+.reco-section.itemcf{border-left:3px solid #4f6ef7}
+.reco-section.contentbased{border-left:3px solid #43e97b}
+.reco-section h3{margin:0 0 12px;font-size:15px}
+.reco-section-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+@media(max-width:768px){
+  .consumer-layout{flex-direction:column}
+  .admin-grid{grid-template-columns:1fr}
+  .admin-card.span2{grid-column:span 1}
+  .overview-grid{grid-template-columns:repeat(2,1fr)}
+  .detail-img-wrap{flex:1 1 100%}
+  .detail-img-wrap .placeholder{width:100%;height:200px}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+</head>
+<body>
+<div class="nav">
+  <div class="nav-brand" id="navBrand">&#x26A1; 电商推荐</div>
+  <span class="nav-link active" id="lnkHome">&#x1F3E0; 首页</span>
+  <span class="nav-link" id="lnkConsumer">&#x1F464; 消费者</span>
+  <span class="nav-link" id="lnkAdmin">&#x1F527; 平台管理</span>
+  <span class="nav-time" id="navTime"></span>
+</div>
+
+<!-- 首页 -->
+<div class="page active" id="pageHome">
+  <div class="home-container">
+    <div class="home-title">&#x1F3AF; 电商推荐系统 V2</div>
+    <div class="home-subtitle">基于实时流计算与离线协同过滤的智能推荐平台</div>
+    <div class="home-buttons">
+      <div class="home-btn" id="btnConsumer">
+        <div class="home-btn-icon">&#x1F464;</div>
+        <div>消费者端</div>
+        <div style="font-size:13px;color:#8899aa;margin-top:4px">浏览商品 发现推荐</div>
+      </div>
+      <div class="home-btn" id="btnAdmin">
+        <div class="home-btn-icon">&#x1F527;</div>
+        <div>平台管理</div>
+        <div style="font-size:13px;color:#8899aa;margin-top:4px">系统监控 数据分析</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 消费者端 -->
+<div class="page" id="pageConsumer">
+  <div class="consumer-layout">
+    <div class="consumer-main">
+      <div class="section-title">&#x1F6D2; 全部商品</div>
+      <div class="product-grid" id="productGrid"></div>
+    </div>
+    <div class="consumer-side">
+      <div class="section-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">&#x1F4DA; 为你推荐 <span style="font-size:12px;color:#6a7a8a;font-weight:400">用户ID: <input id="userIdInput" value="637711" style="width:80px;padding:2px 6px;background:#0a1628;border:1px solid #2a3a52;border-radius:4px;color:#fff;font-size:12px;" onchange="window._consumerInit=false;window.initConsumer()"/> <button onclick="window._consumerInit=false;window.initConsumer()" style="background:#4f6ef7;border:none;border-radius:4px;color:#fff;padding:2px 8px;cursor:pointer;font-size:11px;">刷新</button></span></div>
+      <div class="reco-grid" id="offlineGrid"></div>
+      <div class="section-title" style="margin-top:20px">&#x1F525; 猜你喜欢</div>
+      <div class="reco-grid" id="streamGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 管理员端 -->
+<div class="page" id="pageAdmin">
+  <div class="admin-grid">
+    <div class="admin-card span2">
+      <div class="admin-card-header">&#x1F4CA; 系统概览</div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+    <div class="admin-card">
+      <div class="admin-card-header">&#x1F4C8; 数据质量趋势</div>
+      <div class="chart-container" id="qualityChart"></div>
+    </div>
+    <div class="admin-card">
+      <div class="admin-card-header">&#x1F525; 实时热门 TOP10</div>
+      <div class="chart-container" id="realtimeHotChart"></div>
+    </div>
+    <div class="admin-card">
+      <div class="admin-card-header">&#x26A0;&#xFE0F; 风控监控</div>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr>
+          <th style="text-align:left;padding:8px 12px;color:#8899aa;font-size:12px;border-bottom:1px solid #2a3a52">用户ID</th>
+          <th style="text-align:left;padding:8px 12px;color:#8899aa;font-size:12px;border-bottom:1px solid #2a3a52">风险等级</th>
+        </tr></thead>
+        <tbody id="riskBody"></tbody>
+      </table>
+    </div>
+    <div class="admin-card">
+      <div class="admin-card-header">&#x1F464; 用户画像</div>
+      <div class="query-area">
+        <input id="profileUserId" value="637711" />
+        <button class="query-btn" id="btnProfile">查询</button>
+      </div>
+      <div class="chart-container" id="profileChart"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 商品详情页 -->
+<div class="page" id="pageProduct">
+  <div class="detail-container">
+    <span class="back-link" id="backLink">&larr; 返回</span>
+    <div id="productContent" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<script>
+// =============================================================================
+//  全局函数声明：所有函数以 window.fn = function() 定义
+//  事件绑定用 element.onclick = fn，不使用 HTML onclick 属性
+//  所有 DOM 元素动态创建，不拼接 HTML onclick
+// =============================================================================
+
+/* ===== 导航 ===== */
+window.showPage = function(id) {
+  var pages = document.querySelectorAll('.page');
+  for (var i = 0; i < pages.length; i++) { pages[i].classList.remove('active'); }
+  var navs = document.querySelectorAll('.nav-link');
+  for (var i = 0; i < navs.length; i++) { navs[i].classList.remove('active'); }
+  var el = document.getElementById('page' + id);
+  if (el) { el.classList.add('active'); }
+  var navMap = { 'Home': 'lnkHome', 'Consumer': 'lnkConsumer', 'Admin': 'lnkAdmin' };
+  var navId = navMap[id];
+  if (navId) {
+    var n = document.getElementById(navId);
+    if (n) { n.classList.add('active'); }
+  }
+};
+
+window.showPage('Home');
+
+/* ===== 工具函数 ===== */
+window.api = function(url, cb) {
+  try {
+    var x = new XMLHttpRequest();
+    x.onload = function() {
+      try {
+        if (x.status === 200) { cb(JSON.parse(x.responseText)); }
+        else { cb(null); }
+      } catch (e) { cb(null); }
+    };
+    x.onerror = function() { cb(null); };
+    x.ontimeout = function() { cb(null); };
+    x.timeout = 10000;
+    x.open('GET', url, true);
+    x.send();
+  } catch (e) { cb(null); }
+};
+
+window.createStarsHTML = function(score, size) {
+  var n = parseFloat(score) || 0;
+  s = '';
+  for (var i = 0; i < 5; i++) {
+    if (n - i >= 0.75) { s += '&#9733;'; }
+    else if (n - i >= 0.25) { s += '&#11017;'; }
+    else { s += '&#9734;'; }
+  }
+  return '<span style="color:#f7971e;font-size:' + (size || 14) + 'px;">' + s + '</span>';
+};
+
+/* 等待 enrich API 补全商品名称/图片 */
+window.enrichProducts = function(arr, cb) {
+  if (!arr || arr.length === 0) { cb(arr); return; }
+  var pending = arr.length;
+  for (var i = 0; i < arr.length; i++) {
+    let idx = i;
+    if (arr[idx].name) { pending--; if (pending <= 0) { cb(arr); } continue; }
+    window.api('/rest/product/info/' + arr[idx].productId, function(d) {
+      if (d && d.product) {
+        arr[idx].name = d.product.name;
+        arr[idx].imageUrl = d.product.imageUrl;
+      }
+      pending--;
+      if (pending <= 0) { cb(arr); }
+    });
+  }
+};
+
+// =============================================================================
+//  消费者端
+// =============================================================================
+window._consumerInit = false;
+
+window.initConsumer = function() {
+  if (window._consumerInit) { return; }
+  window._consumerInit = true;
+  window.loadProducts();
+  window.loadRecommendations();
+};
+
+/* 加载全部商品列表 */
+window._allProducts = [];
+window._pageSize = 15;
+window._currentPage = 1;
+
+window.loadProducts = function() {
+  window.api('/rest/product/rate?num=96', function(data) {
+    try {
+      window._allProducts = (data && data.products) ? data.products : [];
+      window._currentPage = 1;
+      window.renderProductPage();
+    } catch(e) {}
+  });
+};
+
+window.renderProductPage = function() {
+  var grid = document.getElementById('productGrid');
+  if (!grid) { return; }
+  var start = (window._currentPage - 1) * window._pageSize;
+  var end = Math.min(start + window._pageSize, window._allProducts.length);
+  var pageList = window._allProducts.slice(start, end);
+  grid.innerHTML = '';
+  for (var i = 0; i < pageList.length; i++) {
+    var p = pageList[i];
+    var card = document.createElement('div');
+    card.className = 'product-card';
+    card.dataset.pid = p.productId;
+
+        /* 图片区 */
+        var imgWrap = document.createElement('div');
+        imgWrap.className = 'img-wrap';
+        if (p.imageUrl) {
+          var img = document.createElement('img');
+          img.src = p.imageUrl;
+          img.onerror = function() { this.style.display = 'none'; };
+          imgWrap.appendChild(img);
+        } else {
+          var ph = document.createElement('div');
+          ph.textContent = '\uD83D\uDCE6';
+          ph.style.cssText = 'color:#3a4a5a;font-size:32px;';
+          imgWrap.appendChild(ph);
+        }
+        card.appendChild(imgWrap);
+
+        /* 信息区 */
+        var info = document.createElement('div');
+        info.className = 'info';
+
+        var nameEl = document.createElement('div');
+        nameEl.className = 'name';
+        var nameText = p.name || '';
+        nameEl.textContent = nameText.substring(0, 22);
+        info.appendChild(nameEl);
+
+        var catEl = document.createElement('div');
+        catEl.className = 'category';
+        var cats = p.categories || '';
+        catEl.textContent = cats.split('|').pop();
+        info.appendChild(catEl);
+
+        var starDiv = document.createElement('div');
+        starDiv.innerHTML = window.createStarsHTML(p.score || 0, 12);
+        info.appendChild(starDiv);
+
+        card.appendChild(info);
+
+        /* 绑定点击 - 跳详情页 */
+        card.onclick = (function(pid) {
+          return function() { window.goProduct(pid); };
+        })(p.productId);
+
+        grid.appendChild(card);
+      }
+};
+
+/* 分页控件 */
+window.renderPagination = function() {
+  var grid = document.getElementById('productGrid');
+  if (!grid) return;
+  var oldPage = document.getElementById('paginationBar');
+  if (oldPage) oldPage.remove();
+  var total = Math.ceil(window._allProducts.length / window._pageSize);
+  if (total <= 1) return;
+  var bar = document.createElement('div');
+  bar.id = 'paginationBar';
+  bar.style.cssText = 'display:flex;justify-content:center;gap:8px;margin:16px 0;flex-wrap:wrap;';
+  for (var pi = 1; pi <= total; pi++) {
+    (function(pn) {
+      var btn = document.createElement('button');
+      btn.textContent = pn;
+      btn.style.cssText = 'padding:6px 14px;background:' + (pn === window._currentPage ? '#4f6ef7' : '#1a2332') + ';border:1px solid #2a3a52;border-radius:6px;color:#fff;cursor:pointer;font-size:13px;';
+      btn.onclick = function() { window._currentPage = pn; window.renderProductPage(); };
+      bar.appendChild(btn);
+    })(pi);
+  }
+  grid.parentNode.insertBefore(bar, grid.nextSibling);
+};
+
+// Override renderProductPage to also render pagination
+var origRender = window.renderProductPage;
+window.renderProductPage = function() {
+  origRender();
+  setTimeout(function() {
+    try { window.renderPagination(); } catch(e) {}
+  }, 50);
+};
+
+/* 加载推荐 */
+window.loadRecommendations = function() {
+  /* 离线推荐 */
+  var uid = (document.getElementById('userIdInput')||{}).value || 637711;
+  window.api('/rest/product/offline-by-userid?userId=' + uid + '&num=4', function(offData) {
+    var offList = (offData && offData.recs) ? offData.recs : [];
+    // Enrich from products array directly
+    if (offData && offData.products) {
+      var offMap = {};
+      for (var oi = 0; oi < offData.products.length; oi++) { var op = offData.products[oi]; offMap[op.productId] = op; }
+      for (var oi = 0; oi < offList.length; oi++) { var op = offMap[offList[oi].productId]; if (op) { offList[oi].name = op.name; offList[oi].imageUrl = op.imageUrl; } }
+    }
+    window.enrichProducts(offList, function(recs) {
+      try {
+        recs = recs.slice(0, 4);
+        var g = document.getElementById('offlineGrid');
+        if (!g) { return; }
+        g.innerHTML = '';
+        if (recs.length === 0) {
+          g.innerHTML = '<div class="empty-state">暂无离线推荐</div>';
+          return;
+        }
+        for (var i = 0; i < recs.length; i++) {
+          var card = window.createRecoCard(recs[i]);
+          g.appendChild(card);
+        }
+      } catch (e) { /* 不中断 */ }
+    });
+  });
+
+  /* 实时推荐 为空则降级到离线 */
+  window.api('/rest/product/stream-by-userid?userId=' + uid + '&num=4', function(stData) {
+    var stList = (stData && stData.recs) ? stData.recs : [];
+    if (stData && stData.products) { var stMap = {}; for (var si = 0; si < stData.products.length; si++) { var sp = stData.products[si]; stMap[sp.productId] = sp; } for (var si = 0; si < stList.length; si++) { var sp = stMap[stList[si].productId]; if (sp) { stList[si].name = sp.name; stList[si].imageUrl = sp.imageUrl; } } }
+    if (stList.length === 0) {
+      window.api('/rest/product/offline-by-userid?userId=' + uid + '&num=4', function(fb) {
+        var fbList = (fb && fb.recs) ? fb.recs : [];
+        window.renderStreamGrid(fbList.slice(0, 4));
+      });
+    } else {
+      window.renderStreamGrid(stList.slice(0, 4));
+    }
+  });
+};
+
+/* 渲染实时推荐网格 */
+window.renderStreamGrid = function(list) {
+  window.enrichProducts(list, function(recs) {
+    try {
+      var g = document.getElementById('streamGrid');
+      if (!g) { return; }
+      g.innerHTML = '';
+      if (recs.length === 0) {
+        g.innerHTML = '<div class="empty-state">暂无实时推荐</div>';
+        return;
+      }
+      for (var i = 0; i < recs.length; i++) {
+        var card = window.createRecoCard(recs[i]);
+        g.appendChild(card);
+      }
+    } catch (e) { /* 不中断 */ }
+  });
+};
+
+/* 创建推荐卡片 DOM 元素 */
+window.createRecoCard = function(r) {
+  var card = document.createElement('div');
+  card.className = 'reco-card';
+  card.dataset.pid = r.productId;
+
+  var imgWrap = document.createElement('div');
+  imgWrap.className = 'img-wrap';
+  if (r.imageUrl) {
+    var img = document.createElement('img');
+    img.src = r.imageUrl;
+    img.onerror = function() { this.style.display = 'none'; };
+    imgWrap.appendChild(img);
+  } else {
+    var ph = document.createElement('div');
+    ph.textContent = '\uD83D\uDCE6';
+    ph.style.cssText = 'color:#3a4a5a;font-size:20px;';
+    imgWrap.appendChild(ph);
+  }
+  card.appendChild(imgWrap);
+
+  var info = document.createElement('div');
+  info.className = 'info';
+  var nm = document.createElement('div');
+  nm.className = 'name';
+  var nameText = r.name || ('\u5546\u54C1#' + r.productId);
+  nm.textContent = nameText.substring(0, 14);
+  info.appendChild(nm);
+
+  var starDiv = document.createElement('div');
+  starDiv.innerHTML = window.createStarsHTML(r.score || 0, 10);
+  info.appendChild(starDiv);
+  card.appendChild(info);
+
+  /* 评分按钮 */
+  var btn = document.createElement('button');
+  btn.className = 'rate-btn';
+  btn.textContent = '\u8BC4\u5206';
+  btn.dataset.pid = r.productId;
+  btn.onclick = function(e) {
+    e.stopPropagation();
+    window.rateProduct(parseInt(this.dataset.pid));
+  };
+  card.appendChild(btn);
+
+  /* 卡片点击 - 跳详情页 */
+  card.onclick = (function(pid) {
+    return function() { window.goProduct(pid); };
+  })(r.productId);
+
+  return card;
+};
+
+/* 评分弹窗 */
+window.rateProduct = function(pid) {
+  var s = prompt('\u7ED9\u5546\u54C1\u6253\u5206\uFF081-5\uFF09\uFF1A', '4');
+  if (s === null) { return; }
+  var sc = parseInt(s);
+  if (isNaN(sc) || sc < 1 || sc > 5) {
+    alert('\u8BF7\u8F93\u5165 1-5 \u4E4B\u95F4\u7684\u6574\u6570');
+    return;
+  }
+  window.api('/rest/product/rate-by-userid/' + pid + '?score=' + sc + '&userId=' + (document.getElementById('userIdInput').value || 637711), function(r) {
+    if (r && r.success) {
+      alert('\u8BC4\u5206\u6210\u529F\uFF01\u63A8\u8350\u5DF2\u66F4\u65B0');
+    } else {
+      alert('\u8BC4\u5206\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5');
+    }
+  });
+};
+
+/* 跳转到商品详情 */
+window._currentDetailPid = 0;
+window._currentStarScore = 0;
+
+window.goProduct = function(pid) {
+  window._currentDetailPid = pid;
+  window._currentStarScore = 0;
+  window.showPage('Product');
+  window.loadProduct(pid);
+};
+
+// =============================================================================
+//  商品详情页
+// =============================================================================
+window.loadProduct = function(pid) {
+  var container = document.getElementById('productContent');
+  if (!container) { return; }
+  container.innerHTML = '<div style="text-align:center;padding:40px;color:#6a7a8a;">加载中...</div>';
+
+  window.api('/rest/product/info/' + pid, function(data) {
+    try {
+      if (!data || !data.product) {
+        container.innerHTML = '<div style="text-align:center;padding:40px;color:#6a7a8a;">商品不存在</div>';
+        return;
+      }
+      var p = data.product;
+      window.api('/rest/product/itemcf/' + pid, function(itemcfData) {
+        window.api('/rest/product/contentbased/' + pid, function(contentData) {
+          window.renderProductDetail(container, p, itemcfData, contentData);
+        });
+      });
+    } catch (e) {
+      container.innerHTML = '<div style="text-align:center;padding:40px;color:#6a7a8a;">加载失败</div>';
+    }
+  });
+};
+
+window.renderProductDetail = function(container, p, itemcfData, contentData) {
+  try {
+    var html = '';
+
+    /* 商品基本信息 */
+    html += '<div class="detail-product-section">';
+
+    /* 图片 */
+    html += '<div class="detail-img-wrap">';
+    if (p.imageUrl) {
+      html += '<img src="' + p.imageUrl + '" onerror="this.style.display=\'none\'" />';
+    } else {
+      html += '<div class="placeholder">\uD83D\uDCE6</div>';
+    }
+    html += '</div>';
+
+    html += '<div class="detail-info">';
+    html += '<h1>' + (p.name || '') + '</h1>';
+
+    if (p.categories) {
+      html += '<div class="detail-category">' + p.categories.replace(/\|/g, ' &gt; ') + '</div>';
+    }
+
+    if (p.tags) {
+      var tagArr = p.tags.split('|');
+      html += '<div class="detail-tags">';
+      for (var ti = 0; ti < tagArr.length; ti++) {
+        html += '<span class="detail-tag">' + tagArr[ti] + '</span>';
+      }
+      html += '</div>';
+    }
+
+    html += '<div class="stars-large">' + window.createStarsHTML(p.score || 0, 22) + '</div>';
+
+    /* 评分区 */
+    html += '<div class="rate-section">';
+    html += '<div class="rate-section-label">&#x2B50; 商品评分</div>';
+    html += '<div class="stars-editable" id="detailStars">';
+    for (var si = 1; si <= 5; si++) {
+      html += '<span class="star-item" data-star="' + si + '" id="ds' + si + '">&#9734;</span>';
+    }
+    html += '</div>';
+    html += '<div class="rate-form">';
+    html += '<select id="rateSelect">';
+    for (var si2 = 1; si2 <= 5; si2++) {
+      html += '<option value="' + si2 + '">' + si2 + ' 分</option>';
+    }
+    html += '</select>';
+    html += '<button class="query-btn" id="btnSubmitRate">提交评分</button>';
+    html += '<span class="rate-msg" id="rateMsg"></span>';
+    html += '</div></div>'; /* end rate-section */
+    html += '</div></div>'; /* end detail-info, detail-product-section */
+
+    /* 协同过滤推荐 */
+    var iR = (itemcfData && itemcfData.recs) ? itemcfData.recs.slice(0, 4) : [];
+    html += '<div class="reco-section itemcf">';
+    html += '<h3 style="color:#4f6ef7;">&#x1F504; 协同过滤 / 买了还买</h3>';
+    if (iR.length > 0) {
+      html += '<div class="reco-section-grid" id="itemcfGrid"></div>';
+    } else {
+      html += '<div class="empty-state">暂无推荐</div>';
+    }
+    html += '</div>';
+
+    /* 内容推荐 */
+    var cR = (contentData && contentData.recs) ? contentData.recs.slice(0, 4) : [];
+    html += '<div class="reco-section contentbased">';
+    html += '<h3 style="color:#43e97b;">&#x1F3F7;&#xFE0F; 内容推荐 / 标签相似</h3>';
+    if (cR.length > 0) {
+      html += '<div class="reco-section-grid" id="contentGrid"></div>';
+    } else {
+      html += '<div class="empty-state">暂无推荐</div>';
+    }
+    html += '</div>';
+
+    container.innerHTML = html;
+
+    /* 绑定星星事件 */
+    window._currentStarScore = 0;
+    var selectEl = document.getElementById('rateSelect');
+    for (var si3 = 1; si3 <= 5; si3++) {
+      (function(n) {
+        var starEl = document.getElementById('ds' + n);
+        if (!starEl) { return; }
+        starEl.onclick = function() { window.setDetailStar(n); };
+        starEl.onmouseover = function() { window.previewDetailStar(n); };
+        starEl.onmouseout = function() { window.resetDetailStar(); };
+      })(si3);
+    }
+    selectEl.onchange = function() {
+      window.setDetailStar(parseInt(this.value));
+    };
+    document.getElementById('btnSubmitRate').onclick = function() {
+      window.submitDetailRate(window._currentDetailPid);
+    };
+
+    /* 填充推荐卡片 */
+    if (iR.length > 0) {
+      window.enrichProducts(iR, function(recs) {
+        var grid = document.getElementById('itemcfGrid');
+        if (!grid) { return; }
+        for (var i = 0; i < recs.length; i++) {
+          var card = window.createDetailRecoCard(recs[i]);
+          grid.appendChild(card);
+        }
+      });
+    }
+    if (cR.length > 0) {
+      window.enrichProducts(cR, function(recs) {
+        var grid = document.getElementById('contentGrid');
+        if (!grid) { return; }
+        for (var i = 0; i < recs.length; i++) {
+          var card = window.createDetailRecoCard(recs[i]);
+          grid.appendChild(card);
+        }
+      });
+    }
+
+  } catch (e) {
+    container.innerHTML = '<div style="text-align:center;padding:40px;color:#6a7a8a;">加载失败</div>';
+  }
+};
+
+/* 详情页推荐卡片 */
+window.createDetailRecoCard = function(r) {
+  var card = document.createElement('div');
+  card.className = 'reco-card';
+  card.dataset.pid = r.productId;
+
+  var imgWrap = document.createElement('div');
+  imgWrap.className = 'img-wrap';
+  if (r.imageUrl) {
+    var img = document.createElement('img');
+    img.src = r.imageUrl;
+    img.onerror = function() { this.style.display = 'none'; };
+    imgWrap.appendChild(img);
+  } else {
+    var ph = document.createElement('div');
+    ph.textContent = '\uD83D\uDCE6';
+    ph.style.cssText = 'color:#3a4a5a;font-size:20px;';
+    imgWrap.appendChild(ph);
+  }
+  card.appendChild(imgWrap);
+
+  var info = document.createElement('div');
+  info.className = 'info';
+  var nm = document.createElement('div');
+  nm.className = 'name';
+  var nameText = r.name || ('\u5546\u54C1#' + r.productId);
+  nm.textContent = nameText.substring(0, 16);
+  info.appendChild(nm);
+
+  var starDiv = document.createElement('div');
+  starDiv.innerHTML = window.createStarsHTML(r.score || 0, 10);
+  info.appendChild(starDiv);
+  card.appendChild(info);
+
+  card.onclick = (function(pid) {
+    return function() { window.goProduct(pid); };
+  })(r.productId);
+
+  return card;
+};
+
+/* 详情页星星操作 */
+window.setDetailStar = function(n) {
+  window._currentStarScore = n;
+  var sel = document.getElementById('rateSelect');
+  if (sel) { sel.value = n; }
+  for (var i = 1; i <= 5; i++) {
+    var el = document.getElementById('ds' + i);
+    if (el) { el.innerHTML = (i <= n) ? '&#9733;' : '&#9734;'; }
+  }
+};
+
+window.previewDetailStar = function(n) {
+  for (var i = 1; i <= 5; i++) {
+    var el = document.getElementById('ds' + i);
+    if (el) { el.innerHTML = (i <= n) ? '&#9733;' : '&#9734;'; }
+  }
+};
+
+window.resetDetailStar = function() {
+  var n = window._currentStarScore || parseInt((document.getElementById('rateSelect') || {}).value || 0);
+  for (var i = 1; i <= 5; i++) {
+    var el = document.getElementById('ds' + i);
+    if (el) { el.innerHTML = (i <= n) ? '&#9733;' : '&#9734;'; }
+  }
+};
+
+window.submitDetailRate = function(pid) {
+  var s = document.getElementById('rateSelect').value;
+  var msg = document.getElementById('rateMsg');
+  if (!msg) { return; }
+  msg.textContent = '提交中...';
+  msg.style.color = '#8899aa';
+  window.api('/rest/product/rate-by-userid/' + pid + '?score=' + s + '&userId=' + (document.getElementById('userIdInput').value || 637711), function(r) {
+    if (r && r.success) {
+      msg.innerHTML = '&#x2705; 评分已提交，推荐已更新';
+      msg.style.color = '#43e97b';
+    } else {
+      msg.innerHTML = '&#x274C; 评分失败，请重试';
+      msg.style.color = '#e74c3c';
+    }
+  });
+};
+
+// =============================================================================
+//  管理员端
+// =============================================================================
+window._adminInit = false;
+window._qualityChart = null;
+window._realtimeChart = null;
+window._profileChart = null;
+window._stompClient = null;
+
+window.initAdmin = function() {
+  if (window._adminInit) { return; }
+  window._adminInit = true;
+
+  window.loadOverview();
+  window.loadQualityMetrics();
+  window.loadRealtimeHot();
+  window.loadRiskUsers();
+
+  window.initAdminWebSocket();
+
+  setInterval(function() { window.loadOverview(); }, 10000);
+
+  document.getElementById('btnProfile').onclick = function() {
+    window.loadUserProfile();
+  };
+  window.loadUserProfile();
+};
+
+window.initAdminWebSocket = function() {
+  try {
+    var socket = new SockJS('/ws');
+    window._stompClient = Stomp.over(socket);
+    window._stompClient.connect({}, function() {
+      window._stompClient.subscribe('/topic/overview', function(msg) {
+        try {
+          var data = JSON.parse(msg.body);
+          window.updateOverview(data);
+        } catch (e) { /* ignore */ }
+      });
+      window._stompClient.subscribe('/topic/realtime-hot', function(msg) {
+        try {
+          var data = JSON.parse(msg.body);
+          window.updateRealtimeHotChart(data);
+        } catch (e) { /* ignore */ }
+      });
+    });
+  } catch (e) { /* WebSocket unavailable */ }
+};
+
+/* 更新概览卡片 */
+window.updateOverview = function(data) {
+  try {
+    var grid = document.getElementById('overviewGrid');
+    if (!grid) { return; }
+    grid.innerHTML =
+      '<div class="overview-item"><div class="overview-value">' + (data.totalMessages || data.total_messages || '--') + '</div><div class="overview-label">Kafka TPS</div></div>' +
+      '<div class="overview-item"><div class="overview-value">' + (data.parseSuccess || data.parse_success || '--') + '</div><div class="overview-label">今日处理</div></div>' +
+      '<div class="overview-item"><div class="overview-value warning">' + (data.riskCount || data.risk_count || 0) + '</div><div class="overview-label">风控用户</div></div>' +
+      '<div class="overview-item"><div class="overview-value">' + (data.hotCount || data.hot_count || 0) + '</div><div class="overview-label">实时热门</div></div>';
+  } catch (e) { /* ignore */ }
+};
+
+/* 通过 API 加载概览 */
+window.loadOverview = function() {
+  window.api('/rest/product/quality-metrics?limit=1', function(m) {
+    window.api('/rest/product/risk-status', function(risk) {
+      window.api('/rest/product/realtime-hot?num=1', function(hot) {
+        var grid = document.getElementById('overviewGrid');
+        if (!grid) { return; }
+        var metric = (m && m.length > 0) ? m[0] : {};
+        var riskCount = 0;
+        if (risk) {
+          riskCount = risk.total_flagged || risk.totalFlagged || risk.flaggedCount || 0;
+        }
+        var hotTotal = (hot && hot.length) ? hot.length : 0;
+        var tps = metric.total_messages || metric.totalMessages || '--';
+        var parsed = metric.parse_success || metric.parseSuccess || '--';
+        grid.innerHTML =
+          '<div class="overview-item"><div class="overview-value">' + tps + '</div><div class="overview-label">Kafka TPS</div></div>' +
+          '<div class="overview-item"><div class="overview-value">' + parsed + '</div><div class="overview-label">今日处理</div></div>' +
+          '<div class="overview-item"><div class="overview-value warning">' + riskCount + '</div><div class="overview-label">风控用户</div></div>' +
+          '<div class="overview-item"><div class="overview-value">' + hotTotal + '</div><div class="overview-label">实时热门</div></div>';
+      });
+    });
+  });
+};
+
+/* 数据质量趋势折线图 */
+window.loadQualityMetrics = function() {
+  window.api('/rest/product/quality-metrics?limit=60', function(data) {
+    try {
+      if (!data || data.length === 0) { return; }
+      var dom = document.getElementById('qualityChart');
+      if (!dom) { return; }
+      if (window._qualityChart) { window._qualityChart.dispose(); }
+      window._qualityChart = echarts.init(dom);
+
+      var timeLabels = [];
+      var successData = [];
+      var failData = [];
+      for (var i = data.length - 1; i >= 0; i--) {
+        var t = data[i].metric_time || data[i].metricTime || '';
+        timeLabels.push(t.length > 16 ? t.substring(11, 19) : t);
+        successData.push(data[i].parse_success || data[i].parseSuccess || 0);
+        failData.push(data[i].parse_fail || data[i].parseFail || 0);
+      }
+
+      window._qualityChart.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['\u6210\u529F', '\u5931\u8D25'], textStyle: { color: '#8899aa' } },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: {
+          type: 'category',
+          data: timeLabels,
+          axisLabel: { color: '#8899aa', fontSize: 10 }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#8899aa' },
+          splitLine: { lineStyle: { color: '#1a2332' } }
+        },
+        series: [
+          {
+            name: '\u6210\u529F',
+            type: 'line',
+            data: successData,
+            smooth: true,
+            lineStyle: { color: '#43e97b' },
+            areaStyle: { color: 'rgba(67,233,123,0.1)' }
+          },
+          {
+            name: '\u5931\u8D25',
+            type: 'line',
+            data: failData,
+            smooth: true,
+            lineStyle: { color: '#e74c3c' },
+            areaStyle: { color: 'rgba(231,76,60,0.1)' }
+          }
+        ]
+      });
+    } catch (e) { /* ignore */ }
+  });
+};
+
+/* 实时热门 TOP10 柱状图（API 加载） */
+window.loadRealtimeHot = function() {
+  window.api('/rest/product/realtime-hot?num=10', function(data) {
+    try {
+      if (!data || data.length === 0) { return; }
+      window.renderRealtimeHotChart(data);
+    } catch (e) { /* ignore */ }
+  });
+};
+
+/* 渲染实时热门柱状图 */
+window.renderRealtimeHotChart = function(data) {
+  try {
+    var dom = document.getElementById('realtimeHotChart');
+    if (!dom) { return; }
+    if (window._realtimeChart) { window._realtimeChart.dispose(); }
+    window._realtimeChart = echarts.init(dom);
+
+    var ids = [];
+    var counts = [];
+    for (var i = data.length - 1; i >= 0; i--) {
+      var nn = data[i].name || "#" + data[i].productId; ids.push(nn.length > 4 ? nn.slice(0, 4) + "..." : nn);
+      counts.push(data[i].count);
+    }
+
+    window._realtimeChart.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+      xAxis: {
+        type: 'value',
+        axisLabel: { color: '#8899aa' },
+        splitLine: { lineStyle: { color: '#1a2332' } }
+      },
+      yAxis: {
+        type: 'category',
+        data: ids,
+        axisLabel: { color: '#c8d6e5' }
+      },
+      series: [{
+        type: 'bar',
+        data: counts,
+        itemStyle: {
+          borderRadius: [0, 4, 4, 0],
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 1, y2: 0,
+            colorStops: [
+              { offset: 0, color: '#4f6ef7' },
+              { offset: 1, color: '#7c5cfc' }
+            ]
+          }
+        }
+      }]
+    });
+  } catch (e) { /* ignore */ }
+};
+
+/* WebSocket 更新柱状图 */
+window.updateRealtimeHotChart = function(data) {
+  try {
+    if (!data || data.length === 0) { return; }
+    var dom = document.getElementById('realtimeHotChart');
+    if (!dom) { return; }
+    if (!window._realtimeChart) {
+      window._realtimeChart = echarts.init(dom);
+    }
+    var ids = [];
+    var counts = [];
+    for (var i = data.length - 1; i >= 0; i--) {
+      var nn = data[i].name || "#" + data[i].productId; ids.push(nn.length > 4 ? nn.slice(0, 4) + "..." : nn);
+      counts.push(data[i].count);
+    }
+    window._realtimeChart.setOption({
+      yAxis: { data: ids },
+      series: [{ data: counts }]
+    });
+  } catch (e) { /* ignore */ }
+};
+
+/* 加载风险用户列表 */
+window.loadRiskUsers = function() {
+  window.api('/rest/product/risk-status', function(data) {
+    try {
+      var tbody = document.getElementById('riskBody');
+      if (!tbody) { return; }
+      if (!data || !data.details || data.details.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;color:#6a7a8a;padding:16px;">无风险用户</td></tr>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < data.details.length; i++) {
+        var u = data.details[i];
+        var level = u.status || u.riskLevel || 'suspicious';
+        var bgColor = (level === 'blacklist' || level === 'high') ? '#e74c3c' : '#f7971e';
+        html += '<tr>';
+        html += '<td style="padding:8px 12px;font-size:13px;">' + (u.userId || '--') + '</td>';
+        html += '<td style="padding:8px 12px;"><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;background:' + bgColor + ';color:#fff;">' + level + '</span></td>';
+        html += '</tr>';
+      }
+      tbody.innerHTML = html;
+    } catch (e) { /* ignore */ }
+  });
+};
+
+/* 用户画像雷达图 */
+window.loadUserProfile = function() {
+  var uid = document.getElementById('profileUserId').value || '637711';
+  window.api('/rest/product/profile?userId=' + uid, function(data) {
+    try {
+      if (!data || !data.tags || Object.keys(data.tags).length === 0) { if (window._profileChart) { window._profileChart.clear(); } return; }
+      var tags = data.tags;
+      var keys = Object.keys(tags);
+      var dom = document.getElementById('profileChart');
+      if (!dom) { return; }
+      if (window._profileChart) { window._profileChart.dispose(); }
+      window._profileChart = echarts.init(dom);
+
+      var indicators = [];
+      var values = [];
+      for (var i = 0; i < keys.length; i++) {
+        indicators.push({ name: keys[i], max: 5 });
+        values.push(parseFloat(tags[keys[i]]) || 0);
+      }
+
+      window._profileChart.setOption({
+        tooltip: {},
+        radar: {
+          indicator: indicators,
+          name: { textStyle: { color: '#c8d6e5' } },
+          splitArea: {
+            areaStyle: {
+              color: ['rgba(79,110,247,0.1)', 'rgba(79,110,247,0.05)']
+            }
+          },
+          axisLine: { lineStyle: { color: '#2a3a52' } },
+          splitLine: { lineStyle: { color: '#2a3a52' } }
+        },
+        series: [{
+          type: 'radar',
+          data: [{
+            value: values,
+            name: '\u504F\u597D',
+            areaStyle: { color: 'rgba(79,110,247,0.3)' },
+            lineStyle: { color: '#4f6ef7' }
+          }]
+        }]
+      });
+    } catch (e) { /* ignore */ }
+  });
+};
+
+// =============================================================================
+//  入口初始化
+// =============================================================================
+window.addEventListener('load', function() {
+  /* 导航点击绑定 */
+  document.getElementById('navBrand').onclick = function() { window.showPage('Home'); };
+  document.getElementById('lnkHome').onclick = function() { window.showPage('Home'); };
+  document.getElementById('lnkConsumer').onclick = function() {
+    window.showPage('Consumer');
+    window._consumerInit = false;
+    window.initConsumer();
+  };
+  document.getElementById('lnkAdmin').onclick = function() {
+    window.showPage('Admin');
+    window.initAdmin();
+  };
+  document.getElementById('btnConsumer').onclick = function() {
+    window.showPage('Consumer');
+    window.initConsumer();
+  };
+  document.getElementById('btnAdmin').onclick = function() {
+    window.showPage('Admin');
+    window.initAdmin();
+  };
+  document.getElementById('backLink').onclick = function() {
+    window.showPage('Consumer');
+    window._consumerInit = false;
+    window.initConsumer();
+  };
+
+  /* 时间显示 */
+  setInterval(function() {
+    var d = new Date();
+    document.getElementById('navTime').textContent = d.toLocaleString('zh-CN');
+  }, 1000);
+
+  /* ECharts 全局 resize */
+  window.addEventListener('resize', function() {
+    if (window._qualityChart) { window._qualityChart.resize(); }
+    if (window._realtimeChart) { window._realtimeChart.resize(); }
+    if (window._profileChart) { window._profileChart.resize(); }
+  });
+
+  /* 默认显示首页 */
+  window.showPage('Home');
+});
+</script>
+</body>
+</html>

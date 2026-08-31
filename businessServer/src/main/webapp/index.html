@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电商推荐系统 V2</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#0a1628;color:#e0e6ed;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+    .nav{display:flex;align-items:center;gap:16px;padding:0 24px;height:56px;background:linear-gradient(135deg,#0d1f3c,#152b4e);border-bottom:1px solid #2a3a52;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+    .nav-brand{font-size:18px;font-weight:700;color:#4f6ef7;cursor:pointer;white-space:nowrap}
+    .nav-link{padding:6px 14px;border-radius:6px;font-size:14px;cursor:pointer;color:#8899aa;white-space:nowrap}
+    .nav-link:hover{background:#1a2332;color:#e0e6ed}
+    .nav-link.active{background:#4f6ef7;color:#fff}
+    .nav-time{margin-left:auto;color:#6a7a8a;font-size:13px;white-space:nowrap}
+    .page{display:none}.page.active{display:block}
+    .home-container{text-align:center;padding:80px 20px;max-width:800px;margin:0 auto}
+    .home-title{font-size:36px;font-weight:700;margin-bottom:12px}
+    .home-subtitle{color:#6a7a8a;font-size:16px;margin-bottom:48px}
+    .home-buttons{display:flex;gap:32px;justify-content:center;flex-wrap:wrap}
+    .home-btn{width:220px;padding:36px 20px;background:#1a2332;border:1px solid #2a3a52;border-radius:12px;cursor:pointer}
+    .home-btn:hover{transform:translateY(-4px);border-color:#4f6ef7}
+    .home-btn-icon{font-size:48px;margin-bottom:12px}
+    .consumer-layout{display:flex;gap:20px;padding:20px;max-width:1400px;margin:0 auto;flex-wrap:wrap}
+    .consumer-main{flex:7;min-width:280px}.consumer-side{flex:3;min-width:280px}
+    .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+    .product-card{background:#1a2332;border:1px solid #2a3a52;border-radius:12px;overflow:hidden;cursor:pointer}
+    .product-card:hover{transform:translateY(-2px);border-color:#4f6ef7}
+    .product-card .img-wrap{height:150px;background:#0a1628;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .product-card .img-wrap img{max-width:100%;max-height:100%;object-fit:contain;padding:12px}
+    .product-card .info{padding:10px 12px}
+    .product-card .name{font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px}
+    .product-card .category{font-size:11px;color:#6a7a8a;margin-bottom:4px}
+    .section-title{font-size:16px;font-weight:600;color:#b0c4de;margin:16px 0 12px}
+    .reco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .reco-card{background:#1a2332;border:1px solid #2a3a52;border-radius:8px;overflow:hidden;cursor:pointer}
+    .reco-card:hover{border-color:#4f6ef7}
+    .reco-card .img-wrap{height:80px;background:#0a1628;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .reco-card .img-wrap img{max-width:100%;max-height:100%;object-fit:contain;padding:4px}
+    .reco-card .info{padding:6px 8px}
+    .reco-card .name{font-size:12px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .rate-btn{width:100%;padding:4px;background:#2a3a52;border:none;color:#8899aa;font-size:11px;cursor:pointer;border-top:1px solid #1a2332}
+    .rate-btn:hover{background:#4f6ef7;color:#fff}
+    .empty-state{color:#6a7a8a;padding:32px;text-align:center}
+    .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;padding:20px}
+    .admin-card{background:#1a2332;border:1px solid #2a3a52;border-radius:12px;padding:16px}
+    .admin-card.span2{grid-column:span 2}
+    .admin-card-header{font-size:15px;font-weight:600;margin-bottom:12px;color:#b0c4de}
+    .chart-container{width:100%;height:280px}
+    .overview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .overview-item{text-align:center;padding:16px;background:#0a1628;border-radius:8px}
+    .overview-value{font-size:28px;font-weight:700;color:#4f6ef7}
+    .overview-value.warning{color:#f7971e}
+    .overview-label{font-size:12px;color:#6a7a8a;margin-top:4px}
+    .query-area{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+    .query-area input{flex:1;padding:8px 12px;background:#0a1628;border:1px solid #2a3a52;border-radius:6px;color:#fff;font-size:13px;min-width:100px}
+    .query-btn{padding:8px 20px;background:#4f6ef7;border:none;border-radius:6px;color:#fff;cursor:pointer;font-size:13px}
+  </style>
+  <!-- 引入ECharts图表依赖（后台管理页面图表必需，原代码缺失） -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+</head>
+<body>
+<div class="nav">
+  <div class="nav-brand" id="navBrand">⚡ 电商推荐</div>
+  <span class="nav-link" id="lnkHome">🏠 首页</span>
+  <span class="nav-link" id="lnkConsumer">👤 消费者</span>
+  <span class="nav-link" id="lnkAdmin">🔧 平台管理</span>
+  <span class="nav-time" id="navTime"></span>
+</div>
+
+<div class="page" id="pageHome">
+  <div class="home-container">
+    <div class="home-title">🎯 电商推荐系统 V2</div>
+    <div class="home-subtitle">基于实时流计算与离线协同过滤的智能推荐平台</div>
+    <div class="home-buttons">
+      <div class="home-btn" id="btnConsumer"><div class="home-btn-icon">👤</div><div>消费者端</div><div style="font-size:13px;color:#8899aa;margin-top:4px">浏览商品 · 发现推荐</div></div>
+      <div class="home-btn" id="btnAdmin"><div class="home-btn-icon">🔧</div><div>平台管理</div><div style="font-size:13px;color:#8899aa;margin-top:4px">系统监控 · 数据分析</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="pageConsumer">
+  <div class="consumer-layout">
+    <div class="consumer-main"><div class="section-title">🛒 全部商品</div><div class="product-grid" id="productGrid"></div></div>
+    <div class="consumer-side">
+      <div class="section-title">📚 为你推荐</div><div class="reco-grid" id="offlineGrid"></div>
+      <div class="section-title" style="margin-top:20px">🔥 猜你喜欢 <span style="font-size:11px;color:#6a7a8a;font-weight:400">30s自动刷新</span></div>
+      <div class="reco-grid" id="streamGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="pageAdmin">
+  <div class="admin-grid">
+    <div class="admin-card span2"><div class="admin-card-header">📊 系统概览</div><div class="overview-grid" id="overviewGrid"></div></div>
+    <div class="admin-card"><div class="admin-card-header">📈 数据质量趋势</div><div class="chart-container" id="qualityChart"></div></div>
+    <div class="admin-card"><div class="admin-card-header">🔥 实时热门 TOP10</div><div class="chart-container" id="realtimeHotChart"></div></div>
+    <div class="admin-card"><div class="admin-card-header">⚠️ 风控监控</div><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:8px 12px;color:#8899aa;font-size:12px;border-bottom:1px solid #2a3a52">用户ID</th><th style="text-align:left;padding:8px 12px;color:#8899aa;font-size:12px;border-bottom:1px solid #2a3a52">风险等级</th></tr></thead><tbody id="riskBody"></tbody></table></div>
+    <div class="admin-card"><div class="admin-card-header">👤 用户画像</div><div class="query-area"><input id="profileUserId" value="637711"/><button class="query-btn" id="btnProfile">查询</button></div><div class="chart-container" id="profileChart"></div></div>
+  </div>
+</div>
+
+<div class="page" id="pageProduct">
+  <div style="max-width:1000px;margin:0 auto;padding:20px;">
+    <a href="javascript:;" id="backLink" style="color:#4f6ef7;">&larr; 返回</a>
+    <div id="productContent" style="margin-top:16px;"></div>
+  </div>
+</div>
+
+<script>
+  (function(){
+// ====== Navigation 页面切换 ======
+    function showPage(id){
+      document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+      document.querySelectorAll('.nav-link').forEach(function(n){n.classList.remove('active')});
+      var el=document.getElementById('page'+id);
+      if(el)el.classList.add('active');
+      if(id==='Home'){var n=document.getElementById('lnkHome');if(n)n.classList.add('active')}
+      else if(id==='Consumer'){var n=document.getElementById('lnkConsumer');if(n)n.classList.add('active')}
+      else if(id==='Admin'){var n=document.getElementById('lnkAdmin');if(n)n.classList.add('active')}
+    }
+// 导航点击绑定
+    document.getElementById('navBrand').onclick=function(){showPage('Home')}
+    document.getElementById('lnkHome').onclick=function(){showPage('Home')}
+    document.getElementById('lnkConsumer').onclick=function(){showPage('Consumer');initConsumer()}
+    document.getElementById('lnkAdmin').onclick=function(){showPage('Admin');initAdmin()}
+    document.getElementById('btnConsumer').onclick=function(){showPage('Consumer');initConsumer()}
+    document.getElementById('btnAdmin').onclick=function(){showPage('Admin');initAdmin()}
+    document.getElementById('backLink').onclick=function(){showPage('Consumer')}
+
+// ====== 顶部时间实时更新 ======
+    setInterval(function(){
+      var d=new Date();
+      document.getElementById('navTime').textContent=d.toLocaleString('zh-CN')
+    },1000);
+
+// ====== 通用AJAX请求封装 ======
+    function api(url,cb){
+      var x=new XMLHttpRequest();
+      x.onload=function(){
+        if(x.status===200){
+          try{
+            cb(JSON.parse(x.responseText))
+          }catch(e){
+            cb(null)
+          }
+        }else{
+          cb(null)
+        }
+      };
+      x.onerror=function(){cb(null)};
+      x.open('GET',url,true);
+      x.send();
+    }
+// 星星评分渲染工具
+    function stars(s,size){
+      var n=parseFloat(s)||0,str='';
+      for(var i=0;i<5;i++){
+        if(n-i>=0.75)str+='★';
+        else if(n-i>=0.25)str+='⯪';
+        else str+='☆'
+      }
+      return '<span style="color:#f7971e;font-size:'+(size||14)+'px;">'+str+'</span>';
+    }
+// 商品信息补全工具
+    function enrich(arr,cb){
+      if(!arr||!arr.length){cb(arr);return}
+      var pending=arr.length;
+      for(var i=0;i<arr.length;i++){
+        (function(idx){
+          if(arr[idx].name){
+            pending--;
+            if(pending===0)cb(arr);
+            return
+          }
+          api('/rest/product/info/'+arr[idx].productId,function(d){
+            if(d&&d.product){
+              arr[idx].name=d.product.name;
+              arr[idx].imageUrl=d.product.imageUrl
+            }
+            pending--;
+            if(pending===0)cb(arr)
+          })
+        })(i)
+      }
+    }
+
+// ====== 消费者页面逻辑 ======
+    showPage("Home");
+    var consumerInit=false;
+    function initConsumer(){
+      if(consumerInit)return;
+      consumerInit=true;
+      loadProducts();
+      loadRecos();
+      setInterval(loadRecos,30000);
+    }
+// 加载全部商品列表
+    function loadProducts(){
+      api('/rest/product/hot?num=20',function(data){
+        if(!data||!data.products)return;
+        var g=document.getElementById('productGrid');if(!g)return;
+        var h='';
+        for(var i=0;i<data.products.length;i++){
+          var p=data.products[i],
+                  img=p.imageUrl||'',
+                  name=p.name||'',
+                  cat=p.categories?p.categories.split('|').pop():'',
+                  sc=p.score||0;
+          h+='<div class="product-card" onclick="window.goProduct('+p.productId+')">';
+          h+='<div class="img-wrap">'+(img?'<img src="'+img+'" onerror="this.style.display=\'none\'" />':'<div style="color:#3a4a5a;font-size:32px;">📦</div>')+'</div>';
+          h+='<div class="info"><div class="name">'+name.substring(0,22)+'</div><div class="category">'+cat+'</div><div>'+stars(sc,12)+'</div></div></div>';
+        }
+        g.innerHTML=h;
+      });
+    }
+// 加载离线+实时推荐商品
+    function loadRecos(){
+      api('/rest/product/offline?username=test&num=6',function(off){
+        var offR=off&&off.recs?off.recs:[];
+        var offG=document.getElementById('offlineGrid');
+        if(offG){
+          if(offR.length>0){
+            enrich(offR,function(recs){
+              var h='';
+              for(var i=0;i<recs.length;i++){
+                var r=recs[i],
+                        nm=r.name||'商品#'+r.productId,
+                        img=r.imageUrl||'',
+                        sc=r.score||0;
+                h+='<div class="reco-card" onclick="window.goProduct('+r.productId+')">';
+                h+='<div class="img-wrap">'+(img?'<img src="'+img+'" onerror="this.style.display=\'none\'" />':'<div style="color:#3a4a5a;font-size:20px;">📦</div>')+'</div>';
+                h+='<div class="info"><div class="name">'+nm.substring(0,14)+'</div><div>'+stars(sc,10)+'</div></div>';
+                h+='<button class="rate-btn" onclick="event.stopPropagation();rateP('+r.productId+')">评分</button></div>';
+              }
+              offG.innerHTML=h;
+            });
+          }else{
+            offG.innerHTML='<div class="empty-state">暂无离线推荐</div>'
+          }
+        }
+        api('/rest/product/stream?username=test&num=6',function(st){
+          if(!st||!st.recs)st=off;
+          var stR=st&&st.recs?st.recs:[];
+          var stG=document.getElementById('streamGrid');
+          if(stG){
+            if(stR.length>0){
+              enrich(stR,function(recs){
+                var h2='';
+                for(var i=0;i<recs.length;i++){
+                  var r=recs[i],
+                          nm=r.name||'商品#'+r.productId,
+                          img=r.imageUrl||'',
+                          sc=r.score||0;
+                  h2+='<div class="reco-card" onclick="window.goProduct('+r.productId+')">';
+                  h2+='<div class="img-wrap">'+(img?'<img src="'+img+'" onerror="this.style.display=\'none\'" />':'<div style="color:#3a4a5a;font-size:20px;">📦</div>')+'</div>';
+                  h2+='<div class="info"><div class="name">'+nm.substring(0,14)+'</div><div>'+stars(sc,10)+'</div></div>';
+                  h2+='<button class="rate-btn" onclick="event.stopPropagation();rateP('+r.productId+')">评分</button></div>';
+                }
+                stG.innerHTML=h2;
+              });
+            }else{
+              stG.innerHTML='<div class="empty-state">暂无实时推荐</div>'
+            }
+          }
+        });
+      });
+    }
+// 商品评分弹窗
+    window.rateP=function(pid){
+      var s=prompt('给商品打分（1-5）：','4');
+      if(!s||s<1||s>5)return;
+      api('/rest/product/rate/'+pid+'?score='+parseInt(s)+'&username=test',function(r){
+        if(r&&r.success)alert('评分成功！推荐已更新');
+        else alert('评分失败');
+      });
+    }
+// 跳转商品详情页
+    window.goProduct = function(pid){
+      showPage('Product');
+      loadProduct(pid);
+    }
+
+// ====== 商品详情页逻辑（修复多层嵌套缺失括号） ======
+    var _cs=0;
+    function loadProduct(pid){
+      var c=document.getElementById('productContent');if(!c)return;
+      c.innerHTML='<div style="text-align:center;padding:40px;color:#6a7a8a;">加载中...</div>';
+      api('/rest/product/info/'+pid,function(data){
+        if(!data||!data.product){
+          c.innerHTML='<div style="text-align:center;padding:40px;color:#6a7a8a;">商品不存在</div>';
+          return;
+        }
+        var p=data.product;
+        api('/rest/product/itemcf/'+pid,function(itemcf){
+          api('/rest/product/contentbased/'+pid,function(content){
+            var iR=(itemcf&&itemcf.recs)?itemcf.recs.slice(0,4):[];
+            var cR=(content&&content.recs)?content.recs.slice(0,4):[];
+            enrich(iR,function(iRE){
+              enrich(cR,function(cRE){
+                var html='<div style="display:flex;gap:24px;flex-wrap:wrap;background:#1a2332;border-radius:12px;padding:24px;border:1px solid #2a3a52;margin-bottom:16px;">';
+                html+='<div style="flex:0 0 280px;">'+(p.imageUrl?'<img src="'+p.imageUrl+'" style="width:100%;border-radius:8px;max-height:280px;object-fit:contain;background:#0a1628;" onerror="this.style.display=\'none\'" />':'<div style="width:280px;height:280px;background:#0a1628;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#3a4a5a;font-size:48px;">📦</div>')+'</div>';
+                html+='<div style="flex:1;min-width:200px;"><h1 style="margin:0 0 12px;color:#fff;font-size:22px;">'+(p.name||'')+'</h1>';
+                if(p.categories)html+='<div style="color:#8899aa;margin-bottom:8px;font-size:13px;">'+p.categories.replace(/\|/g,' > ')+'</div>';
+                if(p.tags)html+='<div style="margin-bottom:12px;">'+p.tags.split('|').map(function(t){return '<span style="display:inline-block;background:#2a3a52;color:#c8d6e5;padding:2px 10px;border-radius:4px;font-size:12px;margin:2px;">'+t+'</span>'}).join('')+'</div>';
+                html+='<div>'+stars(p.score||0,22)+'</div>';
+                // 星级评分区域
+                html+='<div style="margin-top:16px;padding:16px;background:#0a1628;border-radius:8px;"><div style="font-size:14px;color:#b0c4de;margin-bottom:8px;">⭐ 商品评分</div>';
+                html+='<div id="sr" style="font-size:32px;cursor:pointer;letter-spacing:4px;margin-bottom:8px;">';
+                for(var si=1;si<=5;si++)html+='<span id="s'+si+'" style="color:#3a4a5a;">☆</span>';
+                html+='</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">';
+                html+='<select id="rs" style="padding:8px;background:#1a2332;border:1px solid #2a3a52;border-radius:6px;color:#fff;">';
+                for(var i=1;i<=5;i++)html+='<option value="'+i+'">'+i+' 分</option>';
+                html+='</select> <button class="query-btn" id="btnSubmitRate">提交评分</button>';
+                html+=' <span id="rm" style="color:#43e97b;font-size:13px;"></span></div></div></div>';
+
+                // 协同过滤推荐
+                html+='<div style="background:#1a2332;border-radius:12px;padding:20px;border:1px solid #2a3a52;border-left:3px solid #4f6ef7;margin-top:16px;">';
+                html+='<h3 style="margin:0 0 12px;color:#4f6ef7;">🔄 协同过滤 · 买了还买</h3>';
+                if(iRE.length>0){
+                  html+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;">';
+                  for(var i=0;i<iRE.length;i++)html+=rcard(iRE[i]);
+                  html+='</div>'
+                }else{
+                  html+='<div class="empty-state">暂无推荐</div>'
+                }
+                html+='</div>';
+
+                // 内容标签推荐
+                html+='<div style="background:#1a2332;border-radius:12px;padding:20px;border:1px solid #2a3a52;border-left:3px solid #43e97b;margin-top:12px;">';
+                html+='<h3 style="margin:0 0 12px;color:#43e97b;">🏷️ 内容推荐 · 标签相似</h3>';
+                if(cRE.length>0){
+                  html+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;">';
+                  for(var i=0;i<cRE.length;i++)html+=rcard(cRE[i]);
+                  html+='</div>'
+                }else{
+                  html+='<div class="empty-state">暂无推荐</div>'
+                }
+                html+='</div>';
+                c.innerHTML=html;
+
+                // 绑定星级点击事件
+                for(var i=1;i<=5;i++){
+                  (function(n){
+                    document.getElementById('s'+n).onclick=function(){setS(n)};
+                    document.getElementById('s'+n).onmouseover=function(){preS(n)};
+                    document.getElementById('s'+n).onmouseout=resS
+                  })(i);
+                }
+                document.getElementById('rs').onchange=function(){setS(parseInt(this.value))};
+                document.getElementById('btnSubmitRate').onclick=function(){subRate(pid)};
+              });
+            });
+          });
+        });
+      });
+    }
+// 渲染推荐卡片工具
+    function rcard(r){
+      var nm=r.name||'商品#'+r.productId,
+              img=r.imageUrl||'',
+              sc=r.score||0;
+      return '<div class="reco-card" onclick="window.goProduct('+r.productId+')">'+
+              '<div class="img-wrap">'+(img?'<img src="'+img+'" onerror="this.style.display=\'none\'" />':'<div style="color:#3a4a5a;font-size:20px;">📦</div>')+'</div>'+
+              '<div class="info"><div class="name">'+nm.substring(0,16)+'</div><div>'+stars(sc,10)+'</div></div></div>';
+    }
+// 星级选中
+    function setS(n){
+      _cs=n;
+      var sel=document.getElementById('rs');
+      if(sel)sel.value=n;
+      for(var i=1;i<=5;i++){
+        var e=document.getElementById('s'+i);
+        if(e)e.textContent=i<=n?'★':'☆'
+      }
+    }
+// 鼠标悬浮预览星级
+    function preS(n){
+      for(var i=1;i<=5;i++){
+        var e=document.getElementById('s'+i);
+        if(e)e.textContent=i<=n?'★':'☆'
+      }
+    }
+// 鼠标离开恢复星级
+    function resS(){
+      var n=_cs||parseInt((document.getElementById('rs')||{}).value||0);
+      for(var i=1;i<=5;i++){
+        var e=document.getElementById('s'+i);
+        if(e)e.textContent=i<=n?'★':'☆'
+      }
+    }
+// 提交商品评分
+    function subRate(pid){
+      var s=document.getElementById('rs').value,
+              msg=document.getElementById('rm');
+      if(!msg)return;
+      api('/rest/product/rate/'+pid+'?score='+s+'&username=test',function(r){
+        if(r&&r.success){
+          msg.textContent='✅ 评分已提交，推荐已更新';
+          msg.style.color='#43e97b'
+        }else{
+          msg.textContent='❌ 评分失败';
+          msg.style.color='#e74c3c'
+        }
+      });
+    }
+
+// ====== 后台管理页面逻辑 ======
+    var adminInit=false;
+    function initAdmin(){
+      if(adminInit)return;
+      adminInit=true;
+      loadOverview();
+      loadQualityChart();
+      loadRealtimeHotChart();
+      loadRisk();
+      setInterval(loadOverview,10000);
+      setInterval(loadRealtimeHotChart,30000);
+      document.getElementById('btnProfile').onclick=loadProfile;
+    }
+// 系统概览数据
+    function loadOverview(){
+      api('/rest/product/quality-metrics?limit=1',function(d){
+        api('/rest/product/risk-status',function(risk){
+          api('/rest/product/realtime-hot?num=1',function(hot){
+            var g=document.getElementById('overviewGrid');if(!g)return;
+            var m=d&&d.length?d[0]:{};
+            g.innerHTML='<div class="overview-item"><div class="overview-value">'+(m.total_messages||'--')+'</div><div class="overview-label">Kafka TPS</div></div>'+
+                    '<div class="overview-item"><div class="overview-value">'+(m.parse_success||'--')+'</div><div class="overview-label">今日处理</div></div>'+
+                    '<div class="overview-item"><div class="overview-value warning">'+(risk?risk.total_flagged||0:0)+'</div><div class="overview-label">风控用户</div></div>'+
+                    '<div class="overview-item"><div class="overview-value">'+(hot?hot.length||0:0)+'</div><div class="overview-label">实时热门</div></div>';
+          });
+        });
+      });
+    }
+// 数据质量折线图
+    function loadQualityChart(){
+      api('/rest/product/quality-metrics?limit=60',function(d){
+        if(!d||!d.length)return;
+        try{
+          var c=echarts.init(document.getElementById('qualityChart'));
+          c.setOption({
+            tooltip:{trigger:'axis'},
+            grid:{left:'3%',right:'4%',bottom:'3%',containLabel:true},
+            xAxis:{
+              type:'category',
+              data:d.map(function(x){
+                var t=x.metric_time||'';
+                return t.length>16?t.substring(11,19):''
+              }).reverse(),
+              axisLabel:{color:'#8899aa',fontSize:10}
+            },
+            yAxis:{
+              type:'value',
+              axisLabel:{color:'#8899aa'},
+              splitLine:{lineStyle:{color:'#1a2332'}}
+            },
+            series:[
+              {
+                name:'成功',
+                type:'line',
+                data:d.map(function(x){return x.parse_success||0}).reverse(),
+                smooth:true,
+                lineStyle:{color:'#43e97b'},
+                areaStyle:{color:'rgba(67,233,123,0.1)'}
+              },
+              {
+                name:'失败',
+                type:'line',
+                data:d.map(function(x){return x.parse_fail||0}).reverse(),
+                smooth:true,
+                lineStyle:{color:'#e74c3c'},
+                areaStyle:{color:'rgba(231,76,60,0.1)'}
+              }
+            ]
+          });
+          c.resize();
+        }catch(e){}
+      });
+    }
+// 实时热门柱状图
+    function loadRealtimeHotChart(){
+      api('/rest/product/realtime-hot?num=10',function(d){
+        if(!d||!d.length)return;
+        try{
+          var c=echarts.init(document.getElementById('realtimeHotChart'));
+          c.setOption({
+            tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+            grid:{left:'3%',right:'4%',bottom:'3%',containLabel:true},
+            xAxis:{
+              type:'value',
+              axisLabel:{color:'#8899aa'},
+              splitLine:{lineStyle:{color:'#1a2332'}}
+            },
+            yAxis:{
+              type:'category',
+              data:d.map(function(x){return '#'+x.productId}).reverse(),
+              axisLabel:{color:'#c8d6e5'}
+            },
+            series:[
+              {
+                type:'bar',
+                data:d.map(function(x){return x.count}).reverse(),
+                itemStyle:{
+                  borderRadius:[0,4,4,0],
+                  color:{
+                    type:'linear',x:0,y:0,x2:1,y2:0,
+                    colorStops:[{offset:0,color:'#4f6ef7'},{offset:1,color:'#7c5cfc'}]
+                  }
+                }
+              }
+            ]
+          });
+          c.resize();
+        }catch(e){}
+      });
+    }
+// 风控用户表格
+    function loadRisk(){
+      api('/rest/product/risk-status',function(d){
+        if(!d)return;
+        var t=document.getElementById('riskBody');if(!t)return;
+        if(!d.details||!d.details.length){
+          t.innerHTML='<tr><td colspan="2" style="text-align:center;color:#6a7a8a;padding:16px;">无风险用户</td></tr>';
+          return;
+        }
+        var h='';
+        for(var i=0;i<d.details.length;i++){
+          var u=d.details[i];
+          h+='<tr><td style="padding:8px 12px;font-size:13px;">'+u.userId+'</td><td style="padding:8px 12px;"><span class="risk-tag" style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;background:'+(u.status==='blacklist'?'#e74c3c':'#f7971e')+';color:#fff;">'+(u.status||'suspicious')+'</span></td></tr>';
+        }
+        t.innerHTML=h;
+      });
+    }
+// 用户画像雷达图
+    function loadProfile(){
+      var uid=document.getElementById('profileUserId').value||637711;
+      api('/rest/product/profile?userId='+uid,function(d){
+        if(!d||!d.tags||Object.keys(d.tags).length===0)return;
+        try{
+          var c=echarts.init(document.getElementById('profileChart'));
+          c.setOption({
+            tooltip:{},
+            radar:{
+              indicator:Object.keys(d.tags).map(function(k){return{name:k,max:5}}),
+              name:{textStyle:{color:'#c8d6e5'}},
+              splitArea:{areaStyle:{color:['rgba(79,110,247,0.1)','rgba(79,110,247,0.05)']}}
+            },
+            series:[
+              {
+                type:'radar',
+                data:[
+                  {
+                    value:Object.keys(d.tags).map(function(k){return parseFloat(d.tags[k])||0}),
+                    name:'偏好',
+                    areaStyle:{color:'rgba(79,110,247,0.3)'},
+                    lineStyle:{color:'#4f6ef7'}
+                  }
+                ]
+              }
+            ]
+          });
+          c.resize();
+        }catch(e){}
+      });
+    }
+
+  })();
+</script>
+</body>
+</html>

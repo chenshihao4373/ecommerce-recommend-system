@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>懂车帝二手车数据分析平台</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',sans-serif;background:#0f1923;color:#e0e6ed;min-height:100vh}
+.header{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);padding:20px 40px;border-bottom:2px solid #e74c3c;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:24px;color:#e74c3c}
+.header .time{font-size:14px;color:#7f8c8d}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;padding:20px 40px}
+.card{background:#1a1f2e;border-radius:10px;padding:20px;text-align:center;border:1px solid #2c3e50}
+.card .value{font-size:36px;font-weight:bold;color:#e74c3c;margin:10px 0}
+.card .label{font-size:13px;color:#7f8c8d;text-transform:uppercase}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:0 40px 20px}
+.chart-box{background:#1a1f2e;border-radius:10px;padding:15px;border:1px solid #2c3e50}
+.chart-box h3{font-size:15px;color:#f39c12;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #2c3e50}
+.chart-box .chart{height:380px}
+.charts-full{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:0 40px 20px}
+.rt-section{padding:0 40px 20px}
+.rt-section h2{font-size:18px;color:#f39c12;margin-bottom:10px}
+.rt-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px}
+.alerts{background:#1a1f2e;border-radius:10px;padding:15px;border:1px solid #c0392b;max-height:300px;overflow-y:auto}
+.alert-item{font-size:12px;color:#e74c3c;padding:5px 0;border-bottom:1px solid #2c3e50}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>懂车帝 全国二手车数据分析平台</h1>
+  <span class="time" id="clock"></span>
+</div>
+
+<!-- 概览卡片 -->
+<div class="cards">
+  <div class="card"><div class="label">车源总数</div><div class="value" id="totalCars">--</div></div>
+  <div class="card"><div class="label">均价(万)</div><div class="value" id="avgPrice">--</div></div>
+  <div class="card"><div class="label">品牌数</div><div class="value" id="brandCount">--</div></div>
+  <div class="card"><div class="label">城市数</div><div class="value" id="cityCount">--</div></div>
+</div>
+
+<!-- 图表行1: 品牌TOP + 城市TOP -->
+<div class="charts">
+  <div class="chart-box"><h3>品牌车源排行榜 TOP15</h3><div class="chart" id="chartBrands"></div></div>
+  <div class="chart-box"><h3>城市车源排行榜 TOP15</h3><div class="chart" id="chartCities"></div></div>
+</div>
+
+<!-- 图表行2: 价格分布 + 折旧曲线 -->
+<div class="charts">
+  <div class="chart-box"><h3>价格区间分布</h3><div class="chart" id="chartPrice"></div></div>
+  <div class="chart-box"><h3>车龄-均价折旧曲线</h3><div class="chart" id="chartDepreciation"></div></div>
+</div>
+
+<!-- 实时监控 -->
+<div class="rt-section">
+  <h2>实时监控 (Flink Streaming)</h2>
+  <div class="rt-grid">
+    <div class="chart-box"><h3>实时品牌排行</h3><div class="chart" id="chartRTBrands" style="height:280px"></div></div>
+    <div class="chart-box"><h3>实时城市排行</h3><div class="chart" id="chartRTCities" style="height:280px"></div></div>
+    <div class="alerts"><h3 style="color:#e74c3c;margin-bottom:10px">价格异常告警</h3><div id="alertList"></div></div>
+  </div>
+  <div style="margin-top:10px;text-align:center;color:#7f8c8d;font-size:12px">
+    实时TPS: <span id="rtTPS" style="color:#e74c3c">--</span> msg/s | 每10秒自动刷新
+  </div>
+</div>
+
+<script>
+// 时钟
+setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleString(),1000);
+document.getElementById('clock').textContent=new Date().toLocaleString();
+
+const API = '/rest/usedcar';
+
+// 加载离线数据
+async function loadOffline(){
+  try{
+    let summary=await fetch(API+'/summary').then(r=>r.json());
+    if(summary.length>0){
+      let s=summary[0];
+      document.getElementById('totalCars').textContent=(s.total_cars||0).toLocaleString();
+      document.getElementById('avgPrice').textContent=s.avg_price_wan||'--';
+      document.getElementById('brandCount').textContent=s.brand_count||'--';
+      document.getElementById('cityCount').textContent=s.city_count||'--';
+    }
+  }catch(e){}
+
+  try{
+    let brands=await fetch(API+'/brands?limit=15').then(r=>r.json());
+    renderBar('chartBrands',brands,'brand_name','car_count','品牌车源数');
+  }catch(e){}
+
+  try{
+    let cities=await fetch(API+'/cities?limit=15').then(r=>r.json());
+    renderBar('chartCities',cities,'city_name','car_count','城市车源数');
+  }catch(e){}
+
+  try{
+    let price=await fetch(API+'/price-distribution').then(r=>r.json());
+    renderPie('chartPrice',price,'price_range','count');
+  }catch(e){}
+
+  try{
+    let depr=await fetch(API+'/depreciation').then(r=>r.json());
+    renderLine('chartDepreciation',depr,'car_age_year','avg_price_wan','车龄(年)','均价(万)');
+  }catch(e){}
+}
+
+// 加载实时数据
+async function loadRealtime(){
+  try{
+    let rt=await fetch(API+'/realtime-brands').then(r=>r.json());
+    if(rt.brands){
+      let rtBrands=rt.brands.map(b=>({brand_name:b.getElement,car_count:b.getScore}));
+      renderBar('chartRTBrands',rtBrands,'brand_name','car_count','实时品牌');
+    }
+    if(rt.cities){
+      let rtCities=rt.cities.map(c=>({city_name:c.getElement,car_count:c.getScore}));
+      renderBar('chartRTCities',rtCities,'city_name','car_count','实时城市');
+    }
+    document.getElementById('rtTPS').textContent=rt.tps||'--';
+    if(rt.alerts){
+      document.getElementById('alertList').innerHTML=rt.alerts.map(a=>`<div class="alert-item">${a}</div>`).join('');
+    }
+  }catch(e){}
+}
+
+// ECharts渲染
+function renderBar(id,data,nameKey,valKey,title){
+  let dom=document.getElementById(id);
+  let chart=echarts.init(dom);
+  chart.setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    grid:{left:100,right:30,top:10,bottom:20},
+    xAxis:{type:'value'},
+    yAxis:{type:'category',data:data.map(d=>d[nameKey]).reverse(),axisLabel:{fontSize:11}},
+    series:[{type:'bar',data:data.map(d=>d[valKey]).reverse(),
+      itemStyle:{color:new echarts.graphic.LinearGradient(0,0,1,0,[
+        {offset:0,color:'#e74c3c'},{offset:1,color:'#f39c12'}])}}]
+  });
+  window.addEventListener('resize',()=>chart.resize());
+}
+function renderPie(id,data,nameKey,valKey){
+  let dom=document.getElementById(id);
+  let chart=echarts.init(dom);
+  chart.setOption({
+    tooltip:{trigger:'item'},
+    series:[{type:'pie',radius:['40%','70%'],data:data.map(d=>({name:d[nameKey],value:d[valKey]})),
+      label:{formatter:'{b}\n{d}%'},emphasis:{itemStyle:{shadowBlur:10}}}],
+    color:['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6','#1abc9c','#e91e63']
+  });
+  window.addEventListener('resize',()=>chart.resize());
+}
+function renderLine(id,data,xKey,yKey,xLabel,yLabel){
+  let dom=document.getElementById(id);
+  let chart=echarts.init(dom);
+  chart.setOption({
+    tooltip:{trigger:'axis'},
+    grid:{left:60,right:20,top:10,bottom:30},
+    xAxis:{type:'category',data:data.map(d=>d[xKey]),name:xLabel},
+    yAxis:{type:'value',name:yLabel},
+    series:[{type:'line',data:data.map(d=>d[yKey]),smooth:true,
+      itemStyle:{color:'#e74c3c'},areaStyle:{color:'rgba(231,76,60,0.15)'}}]
+  });
+  window.addEventListener('resize',()=>chart.resize());
+}
+
+// 初始化
+loadOffline();
+setInterval(loadRealtime,10000);
+loadRealtime();
+</script>
+</body>
+</html>

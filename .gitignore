@@ -1,0 +1,23 @@
+# 构建产物
+target/
+*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 数据文件（体积大，不入库）
+*.csv
+*.parquet
+*.jsonl
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# 日志
+*.log
+*.tmp
