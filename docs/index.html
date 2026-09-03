@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商城 · 个性化推荐 Demo（在线演示）</title>
+<style>
+  :root {
+    --brand: #ff4d6d;
+    --brand2: #ff8fa3;
+    --bg: #f6f7fb;
+    --card: #fff;
+    --txt: #222;
+    --sub: #888;
+    --line: #eceef3;
+    --gold: #ffb400;
+    --ok: #2db55d;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--txt); }
+
+  /* 顶部导航 */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: #fff; border-bottom: 1px solid var(--line);
+    padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .logo { font-weight: 800; font-size: 20px; }
+  .logo b { color: var(--brand); }
+  .demo-badge { font-size: 12px; color: #b8860b; background: #fff6e0; border: 1px solid #ffd966; padding: 2px 8px; border-radius: 12px; }
+  .search { flex: 1; max-width: 320px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 18px; outline: none; }
+  .search:focus { border-color: var(--brand2); }
+  .user-box { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .user-box select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); }
+  .gh { font-size: 13px; color: var(--sub); text-decoration: none; }
+  .gh:hover { color: var(--brand); }
+
+  /* 主体 */
+  main { display: flex; gap: 16px; padding: 16px 20px; align-items: flex-start; }
+
+  /* 左中：筛选 + 商品网格 */
+  .catalog { flex: 1; min-width: 0; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { padding: 5px 12px; border-radius: 16px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 13px; }
+  .chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+    cursor: pointer; transition: transform .12s, box-shadow .12s; position: relative;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .card .emoji { font-size: 44px; text-align: center; padding: 8px 0 12px; }
+  .card .nm { font-size: 14px; font-weight: 600; line-height: 1.35; height: 38px; overflow: hidden; }
+  .card .cat { font-size: 11px; color: var(--sub); margin: 4px 0 8px; }
+  .card .price { color: var(--brand); font-weight: 800; font-size: 16px; }
+  .card .price small { font-weight: 400; font-size: 11px; color: var(--sub); }
+  .card .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .tag { font-size: 10px; background: #f0f2f8; color: #5a6478; padding: 1px 6px; border-radius: 6px; }
+  .my-rating { position: absolute; top: 10px; right: 10px; font-size: 12px; color: var(--gold); font-weight: 700; }
+
+  /* 右侧推荐栏 */
+  aside { width: 320px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 76px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .panel h3 { font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .rec-list { display: flex; flex-direction: column; gap: 10px; }
+  .rec-item { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; transition: background .2s; }
+  .rec-item:hover { background: #fff0f3; }
+  .rec-item .rk { width: 20px; text-align: center; font-weight: 800; color: #c0c6d4; }
+  .rec-item:nth-child(-n+3) .rk { color: var(--brand); }
+  .rec-item .em { font-size: 26px; }
+  .rec-item .info { flex: 1; min-width: 0; }
+  .rec-item .nm { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec-item .why { font-size: 11px; color: var(--sub); margin-top: 2px; line-height: 1.3; }
+  .rec-item .pr { color: var(--brand); font-weight: 700; font-size: 13px; }
+  .upd { font-size: 11px; color: var(--ok); margin-top: 8px; }
+  .hot-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; font-size: 13px; border-bottom: 1px dashed var(--line); }
+  .hot-item .em { font-size: 20px; margin-right: 8px; }
+  .hot-item .hval { color: var(--brand2); font-weight: 700; }
+  .hot-item.up { color: var(--brand); }
+
+  /* 打分条 */
+  .stars { display: flex; gap: 2px; font-size: 26px; cursor: pointer; user-select: none; }
+  .stars span { color: #ddd; transition: transform .1s; }
+  .stars span.on { color: var(--gold); }
+  .stars span:hover { transform: scale(1.2); }
+
+  /* 抽屉详情 */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 90; display: none; }
+  .drawer {
+    position: fixed; top: 0; right: -560px; width: 540px; height: 100vh; background: #fff; z-index: 100;
+    transition: right .25s; box-shadow: -8px 0 30px rgba(0,0,0,.15); overflow-y: auto; padding: 24px;
+  }
+  .drawer.open { right: 0; }
+  .drawer .big { font-size: 80px; text-align: center; padding: 20px 0; }
+  .drawer h2 { font-size: 20px; }
+  .drawer .d-cat { color: var(--sub); font-size: 13px; margin: 6px 0 12px; }
+  .drawer .d-price { font-size: 24px; color: var(--brand); font-weight: 800; }
+  .rate-box { background: #fff0f3; border-radius: 10px; padding: 12px; margin: 14px 0; }
+  .rate-box .t { font-size: 13px; color: #666; margin-bottom: 6px; }
+  .simi { margin-top: 16px; }
+  .simi .row { display: flex; gap: 8px; overflow-x: auto; }
+  .simi .s-item { min-width: 96px; text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px; cursor: pointer; }
+  .simi .s-item .em { font-size: 30px; }
+  .simi .s-item .sn { font-size: 12px; margin-top: 6px; }
+  .close { position: absolute; top: 14px; right: 18px; font-size: 26px; cursor: pointer; color: #999; }
+  .flash { animation: flash .5s ease; }
+  @keyframes flash { 0% { background: #fff0c0; } 100% { background: transparent; } }
+  .toast {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-60px); z-index: 200;
+    background: #222; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 14px; transition: transform .3s; opacity: 0;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .pref-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .pref-chip { font-size: 11px; background: #eef7ff; color: #1d7fc9; padding: 2px 8px; border-radius: 10px; }
+  .hint { font-size: 11px; color: var(--sub); line-height: 1.5; margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  @media (max-width: 1000px) { main { flex-direction: column; } aside { width: 100%; position: static; } .drawer { width: 100%; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🛒 云选<b>商城</b></div>
+  <span class="demo-badge">在线演示 · 前端模拟推荐逻辑</span>
+  <input class="search" id="kw" placeholder="搜索商品，如：手机 / 耳机 / 笔记本…">
+  <div class="user-box">
+    <span style="font-size:13px;color:var(--sub)">当前用户</span>
+    <select id="userSel"></select>
+    <a class="gh" href="https://github.com/chenshihao4373/ecommerce-recommend-system" target="_blank">源码 ↗</a>
+  </div>
+</header>
+
+<main>
+  <div class="catalog">
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <aside>
+    <div class="panel">
+      <h3>🎯 为你推荐</h3>
+      <div class="pref-chips" id="prefChips"></div>
+      <div class="rec-list" id="recList"></div>
+      <div class="upd" id="updLine"></div>
+    </div>
+    <div class="panel">
+      <h3>🔥 实时热门</h3>
+      <div id="hotList"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// 电商推荐系统 · 在线演示（前端模拟版）
+// 真实系统：Spark MLlib ALS 离线训练 + Flink 消费 Kafka 实时重算，
+//          MongoDB/Redis/MySQL 存储，Spring Boot 提供 REST API。
+// 演示用"特征偏好"模型模拟：打分改变用户偏好向量 → 推荐实时重排。
+// ============================================================
+
+// ---------- 商品目录（24 个，覆盖 8 个品类） ----------
+const CATEGORIES = ["全部", "手机数码", "电脑办公", "家电", "图书", "食品", "美妆个护", "运动户外", "家居"];
+const PRODUCTS = [
+  { id: 1,  nm: "iPhone 15 Pro 128G",  cat: "手机数码", price: 8999, sales: 3200, emoji: "📱", tags: ["高端", "智能", "颜值", "续航"] },
+  { id: 2,  nm: "小米14 徕卡影像手机", cat: "手机数码", price: 3999, sales: 5100, emoji: "📱", tags: ["高性价比", "智能", "国货", "颜值"] },
+  { id: 3,  nm: "AirPods Pro 2 降噪耳机", cat: "手机数码", price: 1899, sales: 4200, emoji: "🎧", tags: ["音质", "便携", "智能", "续航"] },
+  { id: 4,  nm: "MacBook Pro 14 英寸",  cat: "电脑办公", price: 14999, sales: 1800, emoji: "💻", tags: ["轻薄", "高端", "便携", "续航"] },
+  { id: 5,  nm: "联想小新 轻薄笔记本",  cat: "电脑办公", price: 5299, sales: 4600, emoji: "💻", tags: ["轻薄", "高性价比", "便携", "国货"] },
+  { id: 6,  nm: "罗技 MX Master 3S 鼠标", cat: "电脑办公", price: 699, sales: 3800, emoji: "🖱️", tags: ["便携", "舒适", "智能", "办公"] },
+  { id: 7,  nm: "海尔对开门冰箱 520L", cat: "家电", price: 5999, sales: 2200, emoji: "🧊", tags: ["家用", "智能", "高性价比"] },
+  { id: 8,  nm: "美的变频空调 1.5匹",  cat: "家电", price: 2699, sales: 4100, emoji: "❄️", tags: ["家用", "高性价比", "智能"] },
+  { id: 9,  nm: "米家扫地机器人 S1",   cat: "家电", price: 1599, sales: 2900, emoji: "🧹", tags: ["智能", "家用", "国货", "便捷"] },
+  { id: 10, nm: "《深入理解Java虚拟机》", cat: "图书", price: 79, sales: 8500, emoji: "📕", tags: ["学习", "专业"] },
+  { id: 11, nm: "《Spark权威指南》",    cat: "图书", price: 89, sales: 6200, emoji: "📘", tags: ["学习", "专业"] },
+  { id: 12, nm: "《Python编程：从入门到实践》", cat: "图书", price: 99, sales: 7800, emoji: "📖", tags: ["学习", "入门"] },
+  { id: 13, nm: "三只松鼠每日坚果礼盒", cat: "食品", price: 128, sales: 9100, emoji: "🥜", tags: ["健康", "零食"] },
+  { id: 14, nm: "五常大米 10kg 当季新米", cat: "食品", price: 88, sales: 5600, emoji: "🍚", tags: ["健康", "家用"] },
+  { id: 15, nm: "元气森林白桃气泡水",  cat: "食品", price: 5, sales: 15000, emoji: "🥤", tags: ["健康", "饮品"] },
+  { id: 16, nm: "迪卡侬缓震跑步鞋",    cat: "运动户外", price: 349, sales: 4800, emoji: "👟", tags: ["运动", "舒适", "高性价比"] },
+  { id: 17, nm: "Keep 智能运动手环",   cat: "运动户外", price: 249, sales: 5300, emoji: "⌚", tags: ["运动", "智能", "健康", "续航"] },
+  { id: 18, nm: "加厚防滑瑜伽垫",      cat: "运动户外", price: 69, sales: 7200, emoji: "🧘", tags: ["运动", "舒适", "健康"] },
+  { id: 19, nm: "兰蔻小黑瓶精华 50ml", cat: "美妆个护", price: 760, sales: 2600, emoji: "✨", tags: ["高端", "颜值", "美肤"] },
+  { id: 20, nm: "珀莱雅水乳护肤套装",  cat: "美妆个护", price: 219, sales: 6800, emoji: "🧴", tags: ["国货", "高性价比", "颜值"] },
+  { id: 21, nm: "电动牙刷 声波款",     cat: "美妆个护", price: 299, sales: 3900, emoji: "🪥", tags: ["健康", "智能", "高性价比"] },
+  { id: 22, nm: "纯棉四件套 全棉水洗", cat: "家居", price: 399, sales: 3100, emoji: "🛏️", tags: ["家用", "舒适", "颜值"] },
+  { id: 23, nm: "人体工学书桌 升降款", cat: "家居", price: 599, sales: 1700, emoji: "🪑", tags: ["家用", "学习", "舒适"] },
+  { id: 24, nm: "护眼智能台灯",        cat: "家居", price: 199, sales: 4400, emoji: "💡", tags: ["学习", "健康", "智能"] }
+];
+const byId = {}; PRODUCTS.forEach(function(p) { byId[p.id] = p; });
+
+// ---------- 模拟用户（预置评分体现个性化差异） ----------
+const USERS = {
+  "小明（数码控）":   [{ id: 1, s: 5 }, { id: 3, s: 4 }],
+  "小红（运动养生）": [{ id: 18, s: 5 }, { id: 13, s: 4 }],
+  "小刚（新用户）":   []
+};
+
+let curUser = "小明（数码控）";
+let userPref = {};     // feature -> weight（长线偏好画像）
+let userRated = {};    // productId -> star
+let lastGood = null;   // 最近打 4~5★ 的商品（驱动秒级重排）
+let lastBad = null;    // 最近打 1~2★ 的商品
+let recList = [];
+let openDrawerId = null;
+
+// ---------- 推荐引擎（前端模拟） ----------
+function resetUser() {
+  userPref = {}; userRated = {}; lastGood = null; lastBad = null;
+  (USERS[curUser] || []).forEach(function(r) { applyRating(r.id, r.s, false); });
+}
+
+function applyRating(pid, star, isNew) {
+  userRated[pid] = star;
+  const delta = (star - 3) / 2; // 5→+1, 4→+0.5, 3→0, 2→-0.5, 1→-1
+  (byId[pid].tags || []).forEach(function(t) {
+    userPref[t] = (userPref[t] || 0) + delta;
+  });
+  // 限幅即可（去掉强衰减，保留长线偏好）；近期打分另由 lastGood/lastBad 主导
+  Object.keys(userPref).forEach(function(k) {
+    userPref[k] = Math.max(-2.5, Math.min(2.5, userPref[k]));
+  });
+  if (star >= 4) lastGood = pid; else if (star <= 2) lastBad = pid;
+  if (isNew) {
+    toast("评分已提交 · Flink 实时重算中…");
+    hotBump(pid, star);
+    renderAll();
+    // 模拟"秒级更新"完成
+    setTimeout(function() {
+      const t = new Date().toLocaleTimeString();
+      document.getElementById("updLine").textContent = "✓ 推荐已更新 " + t;
+    }, 400);
+  }
+}
+
+function overlap(a, b) {
+  return (a.tags || []).filter(function(t) { return (b.tags || []).indexOf(t) >= 0; }).length;
+}
+function scoreProduct(p) {
+  if (userRated[p.id] !== undefined) return -Infinity; // 已评的不再推荐
+  let s = 0;
+  (p.tags || []).forEach(function(t) { if (userPref[t]) s += userPref[t] * 2; }); // 长线偏好
+  const pop = Math.log(1 + p.sales) * 0.3;            // 热门度弱基准（新用户也有初始推荐）
+  return s + pop + recencyScore(p);
+}
+function recencyScore(p) {
+  // 刚打高分的商品，其相似品立刻冲顶；刚打低分的相似品被压下 —— 模拟 Flink 秒级重算
+  let r = 0;
+  if (lastGood !== null) { const o = overlap(p, byId[lastGood]); if (o > 0) r += o * 7; }
+  if (lastBad !== null)  { const o = overlap(p, byId[lastBad]);  if (o > 0) r -= o * 7; }
+  return r;
+}
+
+function computeRec() {
+  recList = PRODUCTS
+    .map(function(p) { return { p: p, s: scoreProduct(p) }; })
+    .filter(function(x) { return isFinite(x.s); })
+    .sort(function(a, b) { return b.s - a.s; })
+    .slice(0, 6)
+    .map(function(x) { return x.p; });
+}
+
+// 推荐理由：找该商品命中的、用户权重最高的特征
+function whyText(p) {
+  if (lastGood !== null && overlap(p, byId[lastGood]) > 0) {
+    return "相似于你刚打 " + userRated[lastGood] + "★ 的「" + byId[lastGood].nm + "」";
+  }
+  const ranked = Object.keys(userPref).sort(function(a, b) { return userPref[b] - userPref[a]; });
+  for (let i = 0; i < ranked.length; i++) {
+    if ((p.tags || []).indexOf(ranked[i]) >= 0 && userPref[ranked[i]] > 0.05) {
+      return "因为你偏好「" + ranked[i] + "」类商品";
+    }
+  }
+  return "综合热度推荐";
+}
+
+// ---------- 实时热门（模拟 Flink 窗口计数，打分商品会冲榜） ----------
+let hot = PRODUCTS.map(function(p) { return { id: p.id, val: Math.round(p.sales * (0.7 + Math.random() * 0.6)), up: false }; });
+function hotBump(pid, star) {
+  const h = hot.find(function(x) { return x.id === pid; });
+  if (h) { h.val += star * 900 + Math.round(Math.random() * 500); h.up = true; }
+}
+function tickHot() {
+  // 模拟实时流：每隔几秒热度自然波动 + 少量商品上下榜
+  hot.forEach(function(h) {
+    if (Math.random() < 0.4) { h.val += Math.round(Math.random() * 260 - 90); }
+  });
+  hot.sort(function(a, b) { return b.val - a.val; });
+  renderHot();
+}
+setInterval(tickHot, 3000);
+
+// ---------- 渲染 ----------
+function esc(s) { return s.replace(/[<>&]/g, function(c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]; }); }
+
+function renderGrid() {
+  const kw = (document.getElementById("kw").value || "").trim().toLowerCase();
+  const cat = document.querySelector("#chips .chip.on").dataset.cat;
+  const list = PRODUCTS.filter(function(p) {
+    const okCat = cat === "全部" || p.cat === cat;
+    const okKw = !kw || (p.nm + p.cat + p.tags.join("")).toLowerCase().indexOf(kw) >= 0;
+    return okCat && okKw;
+  });
+  document.getElementById("grid").innerHTML = list.map(function(p) {
+    const mine = userRated[p.id];
+    return '<div class="card" onclick="openDrawer(' + p.id + ')">' +
+      (mine ? '<div class="my-rating">★' + mine + '</div>' : '') +
+      '<div class="emoji">' + p.emoji + '</div>' +
+      '<div class="nm">' + esc(p.nm) + '</div>' +
+      '<div class="cat">' + p.cat + '</div>' +
+      '<div class="price">¥' + p.price + '</div>' +
+      '<div class="tags">' + p.tags.map(function(t) { return '<span class="tag">' + t + '</span>'; }).join("") + '</div>' +
+      '</div>';
+  }).join("") || '<div style="color:#aaa;padding:30px">没有匹配的商品</div>';
+}
+
+function renderChips() {
+  document.getElementById("chips").innerHTML = CATEGORIES.map(function(c, i) {
+    return '<span class="chip' + (i === 0 ? " on" : "") + '" data-cat="' + c + '" onclick="switchCat(this)">' + c + '</span>';
+  }).join("");
+}
+function switchCat(el) {
+  document.querySelectorAll("#chips .chip").forEach(function(c) { c.classList.remove("on"); });
+  el.classList.add("on");
+  renderGrid();
+}
+
+function renderRec() {
+  // 偏好画像
+  const top = Object.keys(userPref).filter(function(k) { return userPref[k] > 0.05; })
+    .sort(function(a, b) { return userPref[b] - userPref[a]; }).slice(0, 3);
+  document.getElementById("prefChips").innerHTML = top.length
+    ? top.map(function(t) { return '<span class="pref-chip">偏好·' + t + '</span>'; }).join("")
+    : '<span class="pref-chip" style="background:#f0f2f8;color:#888">还没有偏好，去打分试试</span>';
+
+  computeRec();
+  const box = document.getElementById("recList");
+  box.innerHTML = recList.length ? recList.map(function(p, i) {
+    return '<div class="rec-item" onclick="openDrawer(' + p.id + ')">' +
+      '<div class="rk">' + (i + 1) + '</div>' +
+      '<div class="em">' + p.emoji + '</div>' +
+      '<div class="info"><div class="nm">' + esc(p.nm) + '</div>' +
+      '<div class="why">' + whyText(p) + '</div></div>' +
+      '<div class="pr">¥' + p.price + '</div></div>';
+  }).join("") : '<div style="color:#aaa;font-size:13px">把商品都打完分后，这里会推荐新东西</div>';
+  // 每次重排闪一下，突出"实时更新"
+  box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+}
+
+function renderHot() {
+  document.getElementById("hotList").innerHTML = hot.slice(0, 8).map(function(h) {
+    const p = byId[h.id];
+    return '<div class="hot-item' + (h.up ? " up" : "") + '"><span><span class="em">' + p.emoji + '</span>' +
+      esc(p.nm) + '</span><span class="hval">' + h.val.toLocaleString() + '</span></div>';
+  }).join("");
+}
+
+// ---------- 抽屉（商品详情 + 打分） ----------
+function openDrawer(pid) {
+  openDrawerId = pid;
+  const p = byId[pid];
+  const simis = PRODUCTS.filter(function(x) { return x.id !== pid && (x.cat === p.cat || overlap(x, p) >= 2); }).slice(0, 6);
+  const mine = userRated[pid] || 0;
+  document.getElementById("drawer").innerHTML =
+    '<div class="close" onclick="closeDrawer()">×</div>' +
+    '<div class="big">' + p.emoji + '</div>' +
+    '<h2>' + esc(p.nm) + '</h2>' +
+    '<div class="d-cat">' + p.cat + ' · 已售 ' + p.sales.toLocaleString() + '</div>' +
+    '<div class="d-price">¥' + p.price + '</div>' +
+    '<div class="rate-box"><div class="t">你的评分（4~5 星 → 同类商品会被顶上推荐；1~2 星 → 降低）</div>' +
+    '<div class="stars" id="stars"></div></div>' +
+    '<div class="simi"><h3 style="font-size:15px;margin-bottom:8px">相似商品（ItemCF 思路）</h3>' +
+    '<div class="row">' + simis.map(function(s) {
+      return '<div class="s-item" onclick="openDrawer(' + s.id + ')"><div class="em">' + s.emoji + '</div><div class="sn">' + esc(s.nm) + '</div></div>';
+    }).join("") + '</div></div>';
+  const stars = document.getElementById("stars");
+  for (let i = 1; i <= 5; i++) {
+    const sp = document.createElement("span");
+    sp.textContent = "★";
+    if (i <= mine) sp.classList.add("on");
+    sp.onclick = function() {
+      renderStars(i);
+      applyRating(pid, i, true);
+      renderGrid();
+      setTimeout(function() { renderStars(userRated[pid] || 0); }, 600);
+    };
+    stars.appendChild(sp);
+  }
+  document.getElementById("mask").style.display = "block";
+  document.getElementById("drawer").classList.add("open");
+}
+function renderStars(n) {
+  const cs = document.querySelectorAll("#stars span");
+  cs.forEach(function(c, i) { c.classList.toggle("on", i < n); });
+}
+function closeDrawer() {
+  document.getElementById("drawer").classList.remove("open");
+  document.getElementById("mask").style.display = "none";
+}
+
+function renderAll() { renderGrid(); renderRec(); renderHot(); }
+
+// ---------- 其他 ----------
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove("show"); }, 1600);
+}
+
+// 事件绑定
+document.getElementById("kw").addEventListener("input", renderGrid);
+document.getElementById("mask").addEventListener("click", closeDrawer);
+document.getElementById("userSel").addEventListener("change", function(e) {
+  curUser = e.target.value;
+  resetUser();
+  renderAll();
+  document.getElementById("updLine").textContent = "✓ 已切换用户 · 个性化推荐已更新";
+});
+
+// 初始化
+(function init() {
+  document.getElementById("userSel").innerHTML = Object.keys(USERS).map(function(u) {
+    return '<option value="' + u + '"' + (u === curUser ? " selected" : "") + '>' + u + '</option>';
+  }).join("");
+  renderChips();
+  resetUser();
+  renderAll();
+  document.getElementById("updLine").textContent = "✓ 推荐已更新 " + new Date().toLocaleTimeString();
+})();
+</script>
+</body>
+</html>
